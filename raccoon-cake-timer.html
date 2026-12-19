@@ -1,0 +1,4845 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SzopoZegar — TikTok Live</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+
+  :root {
+    --widget-scale: 1;
+    --timer-bg-top: #ff7eb3;
+    --timer-bg-bottom: #ff477e;
+    --timer-shadow: #b81d4c;
+    --timer-label-color: #fff3b0;
+    --timer-text-color: #ffffff;
+    --ty-size: 145px;
+    --ty-duration: 3000ms;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent !important;
+    overflow: hidden;
+    font-family: 'Fredoka', 'Nunito', 'Segoe UI', system-ui, sans-serif;
+    user-select: none;
+  }
+
+  /* Preview backdrops ONLY active while config modal is open */
+  body.preview-dark-checker {
+    background-color: #181826 !important;
+    background-image:
+      linear-gradient(45deg, #242438 25%, transparent 25%),
+      linear-gradient(-45deg, #242438 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #242438 75%),
+      linear-gradient(-45deg, transparent 75%, #242438 75%) !important;
+    background-size: 28px 28px !important;
+    background-position: 0 0, 0 14px, 14px -14px, -14px 0 !important;
+  }
+
+  body.preview-light-checker {
+    background-color: #e5e7eb !important;
+    background-image:
+      linear-gradient(45deg, #f9fafb 25%, transparent 25%),
+      linear-gradient(-45deg, #f9fafb 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f9fafb 75%),
+      linear-gradient(-45deg, transparent 75%, #f9fafb 75%) !important;
+    background-size: 28px 28px !important;
+    background-position: 0 0, 0 14px, 14px -14px, -14px 0 !important;
+  }
+
+  body.preview-stream-dark {
+    background: radial-gradient(circle at 30% 30%, #2b1d45 0%, #101322 70%, #090b14 100%) !important;
+  }
+
+  #overlay-viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: transparent;
+    transition: padding-right 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (min-width: 980px) {
+    body.config-open #overlay-viewport {
+      padding-right: 472px;
+    }
+  }
+
+  #widget-scaler {
+    transform: scale(var(--widget-scale));
+    transform-origin: center center;
+    transition: transform 0.2s ease;
+  }
+
+  #widget-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 456px;
+    background: transparent;
+  }
+
+  /* ==================== STAGE & ALIGNED CHARACTERS ==================== */
+  #stage {
+    position: relative;
+    width: 456px;
+    height: 264px;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .art-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    background: transparent;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+  }
+
+  /* 1. Raccoon in hollow tree trunk */
+  #raccoon-wrap {
+    position: absolute;
+    left: 16px;
+    bottom: 6px;
+    width: 210px;
+    height: 244px;
+    z-index: 3;
+    transform-origin: bottom center;
+    animation: raccoonChew 1.1s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  @keyframes raccoonChew {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(3px) rotate(-1.3deg); }
+  }
+
+  .excited-bounce {
+    animation: excitedJump 0.42s ease-in-out 3 !important;
+  }
+
+  @keyframes excitedJump {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-14px) scale(1.05); }
+  }
+
+  /* 2. Reaching Paw (rigidly pivoted from raccoon's right shoulder inside front hollow — zero detachment) */
+  #paw-wrap {
+    position: absolute;
+    left: 118px;
+    top: 139px;
+    width: 92px;
+    height: 50px;
+    z-index: 4;
+    transform-origin: 4px 28px;
+    animation: pawReach 3.0s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  #paw-img {
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
+  }
+
+  @keyframes pawReach {
+    0%, 100% { transform: rotate(2deg) scaleX(0.96); }
+    45%      { transform: rotate(-10deg) scaleX(1.18); }
+    60%      { transform: rotate(-6deg) scaleX(1.13) scaleY(0.96); }
+    85%      { transform: rotate(4deg) scaleX(0.95); }
+  }
+
+  .paw-fast {
+    animation: pawReach 0.72s ease-in-out 3 !important;
+  }
+
+  /* 3. Strawberry Cake (two aligned layers: full intact plate underneath + cake body eaten smoothly with bite-marks) */
+  #cake-shadow {
+    position: absolute;
+    left: 224px;
+    bottom: 10px;
+    width: 216px;
+    height: 189px;
+    z-index: 2;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+  }
+
+  #cake-plate-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    filter: none;
+    z-index: 1;
+  }
+
+  #cake-wrap {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    will-change: clip-path;
+  }
+
+  #cake-img {
+    filter: none;
+  }
+
+  .paused-state #raccoon-wrap,
+  .paused-state #paw-wrap {
+    animation-play-state: paused;
+  }
+
+  /* ==================== THANK-YOU IMAGE POP-IN LAYER ==================== */
+  #thankyou-anchor {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+
+  /* Placement presets */
+  #thankyou-anchor.pos-top {
+    left: 50%;
+    bottom: calc(100% - 16px);
+    transform: translateX(-50%);
+  }
+
+  #thankyou-anchor.pos-center {
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+  }
+
+  #thankyou-anchor.pos-right {
+    left: calc(100% - 14px);
+    top: 42%;
+    transform: translateY(-50%);
+  }
+
+  #thankyou-anchor.pos-left {
+    right: calc(100% - 14px);
+    top: 42%;
+    transform: translateY(-50%);
+  }
+
+  .thankyou-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .thankyou-img {
+    width: var(--ty-size);
+    height: var(--ty-size);
+    object-fit: contain;
+    display: block;
+    background: transparent;
+    image-rendering: auto;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+    animation: tyGentleBob 1.5s ease-in-out infinite;
+  }
+
+  @keyframes tyGentleBob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+
+  .thankyou-caption {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff6c2;
+    text-align: center;
+    white-space: nowrap;
+    padding: 2px 10px;
+    background: transparent;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    -webkit-text-stroke: 4.5px #591632;
+    paint-order: stroke fill;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Entrance & Exit Motion Keyframes (kept at 1:1 native text resolution — no blurry scale rasterization) */
+  @keyframes tySlideRightIn {
+    0%   { opacity: 0; transform: translate3d(120px, 0, 0); }
+    70%  { opacity: 1; transform: translate3d(-6px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes tySlideRightOut {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(120px, 0, 0); }
+  }
+
+  @keyframes tySlideLeftIn {
+    0%   { opacity: 0; transform: translate3d(-120px, 0, 0); }
+    70%  { opacity: 1; transform: translate3d(6px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes tySlideLeftOut {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(-120px, 0, 0); }
+  }
+
+  @keyframes tyPopBottomIn {
+    0%   { opacity: 0; transform: translate3d(0, 75px, 0); }
+    70%  { opacity: 1; transform: translate3d(0, -6px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes tyPopBottomOut {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(0, -40px, 0); }
+  }
+
+  @keyframes tyDropTopIn {
+    0%   { opacity: 0; transform: translate3d(0, -80px, 0); }
+    70%  { opacity: 1; transform: translate3d(0, 6px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes tyDropTopOut {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(0, -75px, 0); }
+  }
+
+  @keyframes tyZoomBounceIn {
+    0%   { opacity: 0; transform: translate3d(0, 18px, 0); }
+    60%  { opacity: 1; transform: translate3d(0, -8px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes tyZoomBounceOut {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(0, -24px, 0); }
+  }
+
+  .motion-zoom-bounce.entering .thankyou-img {
+    animation: tyImgPopIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards, tyGentleBob 1.5s ease-in-out 0.48s infinite;
+  }
+
+  @keyframes tyImgPopIn {
+    0%   { transform: scale(0.45); }
+    65%  { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  .motion-slide-right.entering { animation: tySlideRightIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .motion-slide-right.leaving  { animation: tySlideRightOut 0.4s ease-in forwards; }
+
+  .motion-slide-left.entering  { animation: tySlideLeftIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .motion-slide-left.leaving   { animation: tySlideLeftOut 0.4s ease-in forwards; }
+
+  .motion-pop-bottom.entering  { animation: tyPopBottomIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .motion-pop-bottom.leaving   { animation: tyPopBottomOut 0.4s ease-in forwards; }
+
+  .motion-drop-top.entering    { animation: tyDropTopIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .motion-drop-top.leaving     { animation: tyDropTopOut 0.4s ease-in forwards; }
+
+  .motion-zoom-bounce.entering { animation: tyZoomBounceIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .motion-zoom-bounce.leaving  { animation: tyZoomBounceOut 0.4s ease-in forwards; }
+
+  /* Floating +time badge */
+  .floating-alert {
+    position: absolute;
+    top: 12px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #ffde59;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    -webkit-text-stroke: 4.5px #7a2800;
+    paint-order: stroke fill;
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    animation: floatUp 1.8s ease-out forwards;
+    pointer-events: none;
+    z-index: 25;
+    white-space: nowrap;
+  }
+
+  @keyframes floatUp {
+    0%   { opacity: 0; transform: translate3d(0, 14px, 0); }
+    18%  { opacity: 1; transform: translate3d(0, 0, 0); }
+    100% { opacity: 0; transform: translate3d(0, -64px, 0); }
+  }
+
+  /* ==================== COUNTDOWN TIMER PILL ==================== */
+  #timer-box {
+    background: linear-gradient(180deg, var(--timer-bg-top) 0%, var(--timer-bg-bottom) 100%);
+    border: 4px solid #ffffff;
+    border-radius: 28px;
+    padding: 8px 36px 9px;
+    min-width: 270px;
+    box-shadow: 0 6px 0 var(--timer-shadow), 0 10px 22px rgba(0, 0, 0, 0.38);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 0px;
+    z-index: 10;
+    position: relative;
+  }
+
+  #status-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--timer-label-color);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 0px;
+    text-align: center;
+  }
+
+  #timer {
+    font-size: 52px;
+    font-weight: 700;
+    color: var(--timer-text-color);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 3px 0 var(--timer-shadow);
+    line-height: 1.06;
+    text-align: center;
+  }
+
+  #timer.end-text-mode {
+    font-size: 32px;
+    padding: 6px 0;
+  }
+
+  #subtitle-label {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+    text-align: center;
+    text-shadow:
+      -1.5px -1.5px 0 rgba(40, 12, 30, 0.9),
+       1.5px -1.5px 0 rgba(40, 12, 30, 0.9),
+      -1.5px  1.5px 0 rgba(40, 12, 30, 0.9),
+       1.5px  1.5px 0 rgba(40, 12, 30, 0.9),
+       0 2px 6px rgba(0, 0, 0, 0.5);
+    display: none;
+  }
+
+  #coin-bank-pill {
+    display: none;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff3b0;
+    background: rgba(24, 16, 36, 0.72);
+    border: 1.5px solid rgba(255, 222, 89, 0.65);
+    border-radius: 999px;
+    padding: 2px 12px;
+  }
+
+  #radio-onscreen-pill {
+    display: none;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e9d5ff;
+    text-align: center;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-stroke: 3px rgba(24, 14, 38, 0.9);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    max-width: 420px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #error-msg {
+    display: none;
+    background: rgba(200, 0, 0, 0.88);
+    color: #ffffff;
+    font-size: 13px;
+    padding: 4px 12px;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+
+  /* ==================== BACK-TO-CONFIG ICON BUTTON ==================== */
+  #config-trigger {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 90;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    background: rgba(20, 22, 36, 0.72);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.65;
+    transition: opacity 0.2s ease, transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  #config-trigger:hover,
+  #config-trigger:focus-visible {
+    opacity: 1;
+    background: rgba(255, 71, 126, 0.95);
+    border-color: #ffffff;
+    transform: rotate(25deg) scale(1.06);
+  }
+
+  body.config-open #config-trigger {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Overlay source inside TikTok LIVE Studio / OBS: show ONLY the stream graphics */
+  body.overlay-mode #config-trigger,
+  body.overlay-mode #debug-hud {
+    display: none !important;
+  }
+
+  /* ==================== DEBUG MODE HUD (ONLY SHOWN WHEN DEBUG MODE IS ENABLED) ==================== */
+  #debug-hud {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 85;
+    max-width: min(440px, calc(100vw - 28px));
+    background: rgba(16, 18, 30, 0.86);
+    border: 1px solid rgba(255, 222, 89, 0.45);
+    border-radius: 12px;
+    padding: 8px 10px;
+    color: #f3f4f6;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    display: none;
+  }
+
+  #debug-hud.visible {
+    display: block;
+  }
+
+  .debug-hud-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #fde047;
+  }
+
+  .debug-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .debug-key-btn {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f9fafb;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .debug-key-btn:hover {
+    background: rgba(255, 71, 126, 0.35);
+    border-color: #ff7eb3;
+  }
+
+  .debug-key-btn kbd {
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    padding: 0 4px;
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    color: #fde68a;
+  }
+
+  /* ==================== SETUP SCREEN BANNER / FOOTER ==================== */
+  .cfg-start-bar {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(10, 12, 22, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-start-clock {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ==================== CONFIGURATION MENU DRAWER ==================== */
+  #config-panel {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: min(460px, calc(100vw - 24px));
+    z-index: 100;
+    background: rgba(18, 20, 32, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(14px);
+    color: #f3f4f6;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: text;
+  }
+
+  #config-panel.open {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cfg-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .cfg-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cfg-header h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .ws-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  .ws-badge.connected {
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+    border-color: rgba(34, 197, 94, 0.4);
+  }
+
+  .ws-badge.connecting {
+    background: rgba(234, 179, 8, 0.2);
+    color: #fde047;
+    border-color: rgba(234, 179, 8, 0.4);
+  }
+
+  .cfg-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e5e7eb;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cfg-close:hover {
+    background: rgba(255, 71, 126, 0.35);
+    color: #ffffff;
+  }
+
+  .cfg-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .cfg-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+
+  .cfg-tab:hover {
+    color: #f3f4f6;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .cfg-tab.active {
+    background: linear-gradient(135deg, #ff7eb3, #ff477e);
+    color: #ffffff;
+  }
+
+  .cfg-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 20px;
+  }
+
+  .cfg-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  .cfg-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 3px;
+  }
+
+  .tab-pane {
+    display: none;
+  }
+  .tab-pane.active {
+    display: block;
+  }
+
+  .cfg-section {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .cfg-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #ff9ec4;
+    margin: 0 0 10px 0;
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+  .field:last-child {
+    margin-bottom: 0;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #d1d5db;
+    margin-bottom: 4px;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .row > * {
+    flex: 1;
+  }
+
+  .row-tight {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="url"],
+  select {
+    width: 100%;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(10, 12, 22, 0.85);
+    color: #ffffff;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus {
+    border-color: #ff7eb3;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #ff477e;
+  }
+
+  input[type="color"] {
+    width: 38px;
+    height: 30px;
+    padding: 2px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #e5e7eb;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  .checkbox-row input {
+    accent-color: #ff477e;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .btn {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f9fafb;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #ff7eb3, #ff477e);
+    border-color: transparent;
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    background: linear-gradient(135deg, #ff7eb3, #ff477e);
+  }
+
+  .btn-success {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #86efac;
+  }
+  .btn-success:hover {
+    background: rgba(34, 197, 94, 0.34);
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.32);
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  .coin-formula-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: rgba(255, 71, 126, 0.12);
+    border: 1px solid rgba(255, 126, 179, 0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .coin-formula-box input[type="number"] {
+    width: 72px;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .preview-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .preview-chip {
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #fde68a;
+  }
+
+  /* Present Card in Tab 3 */
+  .present-card {
+    background: rgba(12, 14, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .present-top {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .thumb-checker {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background-color: #1f2233;
+    background-image:
+      linear-gradient(45deg, #2f334a 25%, transparent 25%),
+      linear-gradient(-45deg, #2f334a 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2f334a 75%),
+      linear-gradient(-45deg, transparent 75%, #2f334a 75%);
+    background-size: 12px 12px;
+    background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .thumb-checker img {
+    max-width: 58px;
+    max-height: 58px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .present-fields {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .present-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+    align-items: center;
+  }
+
+  .coin-calc-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fde68a;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.3);
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .gift-log {
+    max-height: 150px;
+    overflow-y: auto;
+    font-size: 11.5px;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .gift-log-entry {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #d1d5db;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 3px;
+  }
+
+  /* ==================== RADIO CLIENT STYLES ==================== */
+  .radio-now-box {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(255, 71, 126, 0.18));
+    border: 1px solid rgba(255, 126, 179, 0.35);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+
+  .radio-now-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .radio-station-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .radio-status-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(156, 163, 175, 0.2);
+    color: #d1d5db;
+    white-space: nowrap;
+  }
+
+  .radio-status-pill.playing {
+    background: rgba(34, 197, 94, 0.25);
+    color: #86efac;
+  }
+
+  .radio-status-pill.loading {
+    background: rgba(234, 179, 8, 0.22);
+    color: #fde047;
+  }
+
+  .radio-status-pill.error {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fca5a5;
+  }
+
+  .radio-mood-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 7px 0 9px;
+  }
+
+  .mood-chip {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .mood-chip:hover {
+    background: rgba(255, 71, 126, 0.28);
+    border-color: #ff7eb3;
+    color: #ffffff;
+  }
+
+  .radio-ai-summary {
+    display: none;
+    font-size: 11.5px;
+    color: #ddd6fe;
+    background: rgba(124, 58, 237, 0.18);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 9px;
+    line-height: 1.4;
+  }
+
+  .station-card {
+    background: rgba(12, 14, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+
+  .station-card.active-station {
+    border-color: #ff7eb3;
+    background: rgba(255, 71, 126, 0.12);
+  }
+
+  .station-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .station-card-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .station-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .st-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1.5px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #d1d5db;
+  }
+
+  .st-badge.rf {
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+
+  .st-badge.warn {
+    background: rgba(234, 179, 8, 0.18);
+    color: #fde68a;
+    border: 1px solid rgba(234, 179, 8, 0.32);
+  }
+
+  .station-reason {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-bottom: 7px;
+    line-height: 1.3;
+  }
+
+  .cfg-footer {
+    padding: 10px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #9ca3af;
+    background: rgba(0, 0, 0, 0.25);
+  }
+</style>
+</head>
+<body>
+
+<div id="overlay-viewport">
+  <div id="widget-scaler">
+    <div id="widget-container">
+      <!-- THANK-YOU TRANSPARENT IMAGE POP-IN ANCHOR -->
+      <div id="thankyou-anchor" class="pos-top" aria-live="polite"></div>
+
+      <!-- SVG CLIP-PATH FOR SMOOTH BITE-MARK CAKE DISAPPEARING -->
+      <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+        <defs>
+          <clipPath id="cake-bite-clip" clipPathUnits="objectBoundingBox">
+            <path id="cake-bite-path" d="M 0 0 L 1 0 L 1 1 L 0 1 Z"></path>
+          </clipPath>
+        </defs>
+      </svg>
+
+      <!-- ALIGNED CHARACTER STAGE -->
+      <div id="stage">
+        <!-- RACCOON IN HOLLOW LOG + REACHING PAW ATTACHED TO FRONT HOLLOW SHOULDER -->
+        <div id="raccoon-wrap">
+          <img id="raccoon-img" class="art-img" src="raccoon.png" alt="Szop">
+          <div id="paw-wrap">
+            <img id="paw-img" class="art-img" src="paw.png" alt="Łapka">
+          </div>
+        </div>
+
+        <!-- STRAWBERRY CAKE: INTACT CERAMIC PLATE + SMOOTHLY EATEN CAKE BODY -->
+        <div id="cake-shadow">
+          <img id="cake-plate-img" class="art-img" src="cake-plate.png" alt="Talerzyk">
+          <div id="cake-wrap">
+            <img id="cake-img" class="art-img" src="cake-body.png" alt="Ciasto">
+          </div>
+        </div>
+      </div>
+
+      <!-- COUNTDOWN TIMER -->
+      <div id="timer-box">
+        <div id="status-label">Pozostały czas ciasta</div>
+        <div id="timer">10:00</div>
+      </div>
+
+      <div id="subtitle-label"></div>
+      <div id="coin-bank-pill"></div>
+      <div id="radio-onscreen-pill"></div>
+      <div id="error-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN AUDIO ELEMENT FOR INTERNET RADIO (no crossorigin attribute so Icecast/Shoutcast streams play freely) -->
+<audio id="radio-audio" preload="none"></audio>
+
+<!-- BACK-TO-CONFIG ICON BUTTON -->
+<button id="config-trigger" type="button" title="Otwórz konfigurację (skrót: C)" aria-label="Otwórz konfigurację">
+  &#9881;
+</button>
+
+<!-- DEBUG MODE KEYBOARD HOTKEYS HUD (only visible when Debug Mode is enabled) -->
+<div id="debug-hud" aria-label="Sterowanie trybu testowego">
+  <div class="debug-hud-header">
+    <span>&#128027; Tryb testowy aktywny</span>
+    <span style="color:#9ca3af; font-weight:500;">Naciśnij klawisz lub kliknij</span>
+  </div>
+  <div id="debug-keys" class="debug-keys"></div>
+</div>
+
+<!-- CONFIGURATION MENU -->
+<aside id="config-panel" aria-label="Konfiguracja nakładki">
+  <div class="cfg-header">
+    <div class="cfg-title-group">
+      <h2>Konfiguracja zegara</h2>
+      <span id="ws-status" class="ws-badge">Rozłączono</span>
+    </div>
+    <button id="cfg-close-btn" class="cfg-close" type="button" title="Zamknij (Esc)">&times;</button>
+  </div>
+
+  <div class="cfg-tabs" role="tablist">
+    <button class="cfg-tab active" data-tab="tab-timer" type="button">Czas i tekst</button>
+    <button class="cfg-tab" data-tab="tab-coins" type="button">Monety</button>
+    <button class="cfg-tab" data-tab="tab-presents" type="button">Prezenty</button>
+    <button class="cfg-tab" data-tab="tab-radio" type="button">Radio</button>
+    <button class="cfg-tab" data-tab="tab-connect" type="button">TikFinity</button>
+  </div>
+
+  <div class="cfg-body">
+    <!-- ==================== TAB 1: CZAS I TEKST ==================== -->
+    <div id="tab-timer" class="tab-pane active">
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Link do OBS / TikTok Live Studio</h3>
+        <div class="field">
+          <label for="inp-obs-url">Wklej ten adres jako źródło przeglądarki (Browser Source):</label>
+          <div class="row">
+            <input id="inp-obs-url" type="text" readonly value="http://localhost:8765/overlay.html" style="font-family:ui-monospace,monospace; font-size:12px;">
+            <button id="btn-copy-obs-url" class="btn btn-primary" type="button" style="flex:0.48;">Kopiuj link</button>
+          </div>
+          <div class="field-hint">Nakładka w TikTok LIVE Studio jest <strong>zsynchronizowana z tym panelem</strong> — start, pauza, aktualny czas, prezenty, ustawienia i radio przenoszą się automatycznie (bez odświeżania).</div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Sterowanie zegarem</h3>
+        <div class="row-tight" style="margin-bottom:10px;">
+          <button id="btn-pause" class="btn btn-primary" type="button">Pauza</button>
+          <button id="btn-reset-timer" class="btn" type="button">Resetuj</button>
+          <button class="btn btn-sm" data-adjust="-300" type="button">-5m</button>
+          <button class="btn btn-sm" data-adjust="-60" type="button">-1m</button>
+          <button class="btn btn-sm" data-adjust="60" type="button">+1m</button>
+          <button class="btn btn-sm" data-adjust="300" type="button">+5m</button>
+        </div>
+
+        <div class="field">
+          <label>Ustaw bieżący pozostały czas (G : M : S)</label>
+          <div class="row">
+            <input id="inp-cur-h" type="number" min="0" max="99" value="0" placeholder="G">
+            <input id="inp-cur-m" type="number" min="0" max="59" value="10" placeholder="M">
+            <input id="inp-cur-s" type="number" min="0" max="59" value="0" placeholder="S">
+            <button id="btn-apply-cur-time" class="btn btn-success" type="button" style="flex:0.8;">Zastosuj</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Początkowy / pełny czas ciasta (G : M : S)</label>
+          <div class="row">
+            <input id="inp-init-h" type="number" min="0" max="99" value="0" placeholder="G">
+            <input id="inp-init-m" type="number" min="0" max="59" value="10" placeholder="M">
+            <input id="inp-init-s" type="number" min="0" max="59" value="0" placeholder="S">
+            <button id="btn-apply-init-time" class="btn" type="button" style="flex:0.95;">Ustaw i resetuj</button>
+          </div>
+          <label class="checkbox-row">
+            <input id="chk-allow-exceed" type="checkbox" checked>
+            <span>Pozwól prezentom wydłużać czas powyżej czasu początkowego</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Tekst na ekranie</h3>
+        <div class="field">
+          <label for="inp-status-label">Nagłówek nad zegarem</label>
+          <input id="inp-status-label" type="text" placeholder="Pozostały czas ciasta">
+          <label class="checkbox-row">
+            <input id="chk-show-status" type="checkbox" checked>
+            <span>Pokaż nagłówek</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="inp-end-text">Tekst po zakończeniu czasu (0:00)</label>
+          <input id="inp-end-text" type="text" placeholder="CIASTO ZJEDZONE!">
+        </div>
+
+        <div class="field">
+          <label for="inp-subtitle">Podpis pod zegarem (zostaw puste, aby ukryć)</label>
+          <input id="inp-subtitle" type="text" placeholder="np. Wysyłaj prezenty, aby uratować ciasto!">
+        </div>
+
+        <div class="field">
+          <label for="inp-ty-template">Szablon tekstu podziękowania</label>
+          <input id="inp-ty-template" type="text" placeholder="Dziękujemy {user}! +{time}">
+          <div class="field-hint">Znaczniki: <code>{user}</code>, <code>{gift}</code>, <code>{coins}</code>, <code>{time}</code>, <code>{count}</code></div>
+          <label class="checkbox-row">
+            <input id="chk-show-ty-text" type="checkbox" checked>
+            <span>Pokaż podpis pod obrazkiem podziękowania</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="chk-show-float-alert" type="checkbox" checked>
+            <span>Pokaż unoszący się napis +czas nad sceną</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Wygląd i podgląd przezroczystości</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <div class="field" style="margin:0;">
+            <label for="sel-theme">Motyw zegara</label>
+            <select id="sel-theme">
+              <option value="pink">Truskawkowy róż</option>
+              <option value="purple">Jagodowy fiolet</option>
+              <option value="gold">Miodowe złoto</option>
+              <option value="mint">Świeża mięta</option>
+              <option value="custom">Własny kolor</option>
+            </select>
+          </div>
+          <div class="field" id="custom-color-wrap" style="margin:0; display:none; flex:0.55;">
+            <label for="inp-custom-color">Kolor</label>
+            <input id="inp-custom-color" type="color" value="#ff477e">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inp-scale">Skala nakładki: <span id="lbl-scale">100%</span></label>
+          <input id="inp-scale" type="range" min="50" max="150" step="5" value="100">
+        </div>
+
+        <div class="field">
+          <label for="sel-preview-bg">Tło podglądu (tylko gdy menu jest otwarte)</label>
+          <select id="sel-preview-bg">
+            <option value="none">Przezroczyste (docelowa warstwa na stream)</option>
+            <option value="dark-checker">Ciemna szachownica (sprawdź wycięcie)</option>
+            <option value="light-checker">Jasna szachownica</option>
+            <option value="stream-dark">Symulacja ciemnego streama</option>
+          </select>
+          <div class="field-hint">Po uruchomieniu zegara tło automatycznie wraca do 100% przezroczystości.</div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Start i tryb debugowania</h3>
+        <label class="checkbox-row" style="margin-top:0; margin-bottom:8px;">
+          <input id="chk-autostart" type="checkbox">
+          <span><strong>Automatycznie uruchom zegar</strong> po załadowaniu zapisanego pliku <code>config.json</code></span>
+        </label>
+        <label class="checkbox-row" style="margin-top:0;">
+          <input id="chk-debug-mode" type="checkbox">
+          <span><strong>Włącz tryb testowy</strong> (klawisze 1–9 dla prezentów, 0 aby ugryźć ciasto, R aby zresetować)</span>
+        </label>
+        <div class="field-hint">Po włączeniu na ekranie zegara pojawi się pasek ze skrótami do testowania prezentów i ugryzień ciasta. Odznacz przed rozpoczęciem transmisji.</div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: MONETY I PRZELICZNIK ==================== -->
+    <div id="tab-coins" class="tab-pane">
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Przelicznik monet na czas</h3>
+        <div class="coin-formula-box">
+          <span>Dodaj</span>
+          <input id="inp-sec-per-step" type="number" min="1" max="86400" value="15">
+          <span>sekund za każde</span>
+          <input id="inp-coins-per-step" type="number" min="1" max="100000" value="1">
+          <span>monet</span>
+        </div>
+
+        <div id="coin-preview-chips" class="preview-chips"></div>
+
+        <div class="field" style="margin-top:12px;">
+          <label for="sel-coin-mode">Gdy prezent ma mniej monet niż X (lub zostaje reszta)</label>
+          <select id="sel-coin-mode">
+            <option value="proportional">Proporcjonalnie (dokładny przelicznik, zaokrąglony do sekund)</option>
+            <option value="bank">Zbieraj monety w skarbonce do osiągnięcia X monet</option>
+          </select>
+          <div class="field-hint" id="coin-mode-hint"></div>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-max-add">Maks. sekund za jeden prezent (0 = bez limitu)</label>
+            <input id="inp-max-add" type="number" min="0" max="86400" value="0">
+          </div>
+          <div class="field" id="bank-status-wrap" style="margin:0; display:none;">
+            <label>Stan skarbonki monet</label>
+            <div class="row-tight">
+              <span id="lbl-bank-val" class="coin-calc-badge">0 / 1</span>
+              <button id="btn-reset-bank" class="btn btn-sm" type="button">Wyzeruj</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="checkbox-row" id="chk-show-bank-wrap" style="display:none;">
+          <input id="chk-show-bank" type="checkbox" checked>
+          <span>Pokaż postęp skarbonki monet pod zegarem</span>
+        </label>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Przetestuj prezent za monety</h3>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-test-gift-name">Nazwa prezentu</label>
+            <input id="inp-test-gift-name" type="text" value="Róża">
+          </div>
+          <div class="field" style="margin:0; flex:0.65;">
+            <label for="inp-test-coins">Monety</label>
+            <input id="inp-test-coins" type="number" min="1" value="10">
+          </div>
+          <div class="field" style="margin:0; flex:0.8;">
+            <label for="inp-test-user">Nadawca</label>
+            <input id="inp-test-user" type="text" value="Widz1">
+          </div>
+        </div>
+        <button id="btn-test-coin-gift" class="btn btn-primary" type="button" style="width:100%;">
+          Wyślij testowy prezent
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: PREZENTY I OBRAZKI PODZIĘKOWAŃ ==================== -->
+    <div id="tab-presents" class="tab-pane">
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Animacja podziękowań i usuwanie tła</h3>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="sel-ty-pos">Pozycja na ekranie</label>
+            <select id="sel-ty-pos">
+              <option value="top">Góra środek (nad sceną)</option>
+              <option value="right">Po prawej od ciasta</option>
+              <option value="left">Po lewej od szopa</option>
+              <option value="center">Środek nad sceną</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="sel-ty-motion">Domyślna animacja</label>
+            <select id="sel-ty-motion">
+              <option value="slide-right">Wjazd z prawej</option>
+              <option value="slide-left">Wjazd z lewej</option>
+              <option value="pop-bottom">Wyskoczenie z dołu</option>
+              <option value="drop-top">Opuszczenie z góry</option>
+              <option value="zoom-bounce">Powiększenie ze sprężyną</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-ty-duration">Czas wyświetlania: <span id="lbl-ty-duration">3.0s</span></label>
+            <input id="inp-ty-duration" type="range" min="1.2" max="8" step="0.2" value="3">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="inp-ty-size">Rozmiar obrazka: <span id="lbl-ty-size">145px</span></label>
+            <input id="inp-ty-size" type="range" min="80" max="240" step="5" value="145">
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="chk-auto-strip-bg" type="checkbox" checked>
+          <span>Automatycznie usuwaj tło z wgrywanych obrazków i zdjęć (AI + wykrywanie tła)</span>
+        </label>
+        <div class="field" style="margin-top:6px;">
+          <label for="inp-bg-tolerance">Czułość dla jednolitego tła: <span id="lbl-bg-tolerance">34</span></label>
+          <input id="inp-bg-tolerance" type="range" min="10" max="90" step="2" value="34">
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <span style="font-size:12px; font-weight:700; color:#ff9ec4; text-transform:uppercase; letter-spacing:0.7px;">Skonfigurowane prezenty TikTok</span>
+        <button id="btn-add-present" class="btn btn-primary btn-sm" type="button" style="flex:0 0 auto;">+ Dodaj prezent</button>
+      </div>
+
+      <div id="presents-list"></div>
+    </div>
+
+    <!-- ==================== TAB 4: RADIO INTERNETOWE + AI ==================== -->
+    <div id="tab-radio" class="tab-pane">
+      <div class="radio-now-box">
+        <div class="radio-now-top">
+          <div id="radio-now-name" class="radio-station-title">Nie wybrano stacji</div>
+          <span id="radio-status-pill" class="radio-status-pill">Wyłączone</span>
+        </div>
+        <div id="radio-now-meta" class="field-hint" style="margin:0 0 9px 0;">
+          Wpisz poniżej klimat muzyki, aby asystent AI dobrał i włączył stację radiową.
+        </div>
+        <div class="row-tight" style="margin-bottom:8px;">
+          <button id="btn-radio-play" class="btn btn-primary btn-sm" type="button">&#9654; Graj</button>
+          <button id="btn-radio-stop" class="btn btn-sm" type="button">&#9632; Stop</button>
+          <button id="btn-radio-mute" class="btn btn-sm" type="button" title="Wycisz / Odcisz">&#128266;</button>
+          <div style="flex:1; min-width:110px; display:flex; align-items:center; gap:6px;">
+            <input id="inp-radio-vol" type="range" min="0" max="100" step="1" value="35" title="Głośność radia">
+            <span id="lbl-radio-vol" style="font-size:11.5px; color:#e5e7eb; min-width:32px; text-align:right;">35%</span>
+          </div>
+        </div>
+        <div id="radio-route-hint" class="field-hint" style="display:none; margin:4px 0 6px 0;"></div>
+        <label class="checkbox-row" style="margin-top:4px;">
+          <input id="chk-radio-autoplay" type="checkbox">
+          <span>Automatycznie włącz ostatnią stację po uruchomieniu zegara</span>
+        </label>
+        <label class="checkbox-row" style="margin-top:4px;">
+          <input id="chk-radio-onscreen" type="checkbox">
+          <span>Pokaż nazwę aktualnej stacji pod zegarem na streamie</span>
+        </label>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">&#10024; Asystent AI — dobierz radio do streama</h3>
+        <div class="field">
+          <label for="inp-radio-prompt">Jaką muzykę chcesz puścić w tle?</label>
+          <input id="inp-radio-prompt" type="text" placeholder="np. spokojny lofi do gadania, jazz kawiarniany, synthwave do gier...">
+        </div>
+
+        <div class="radio-mood-chips">
+          <button type="button" class="mood-chip" data-mood="spokojny lofi chill do gadania w tle">&#9749; Spokojny Lo-Fi</button>
+          <button type="button" class="mood-chip" data-mood="gaming synthwave retro elektronika">&#127918; Gaming / Synthwave</button>
+          <button type="button" class="mood-chip" data-mood="relaksujący jazz kawiarniany">&#127927; Jazz kawiarniany</button>
+          <button type="button" class="mood-chip" data-mood="spokojna muzyka klasyczna pianino bez wokalu">&#127929; Pianino / Klasyka</button>
+          <button type="button" class="mood-chip" data-mood="energetyczna elektronika house dance">&#9889; Elektronika / Energia</button>
+          <button type="button" class="mood-chip" data-mood="nocny ambient chillout kosmos">&#127769; Nocny Chillout</button>
+          <button type="button" class="mood-chip" data-mood="polskie hity pop radio">&#127477;&#127473; Polskie hity</button>
+        </div>
+
+        <label class="checkbox-row" style="margin-top:2px;">
+          <input id="chk-radio-rf" type="checkbox" checked>
+          <span><strong>Tylko muzyka bez praw autorskich</strong> (Royalty-Free / Creative Commons / bezpieczna na stream)</span>
+        </label>
+        <div id="radio-rf-hint" class="field-hint" style="margin-bottom:6px;">
+          Filtruje stacje pod kątem muzyki Creative Commons / bez praw autorskich (DMCA-safe), odpowiedniej w tle transmisji TikTok Live.
+        </div>
+
+        <label class="checkbox-row" style="margin-top:2px; margin-bottom:10px;">
+          <input id="chk-radio-auto-connect" type="checkbox" checked>
+          <span>Automatycznie połącz i włącz najlepszą zaproponowaną stację</span>
+        </label>
+
+        <button id="btn-radio-suggest" class="btn btn-primary" type="button" style="width:100%;">
+          &#10024; Zaproponuj stacje (AI) i połącz
+        </button>
+      </div>
+
+      <div id="radio-ai-summary" class="radio-ai-summary"></div>
+      <div id="radio-suggestions-list"></div>
+
+      <div class="cfg-section" id="radio-favs-section">
+        <h3 class="cfg-section-title">&#9733; Ulubione stacje</h3>
+        <div id="radio-favs-list" class="field-hint" style="margin:0;">Brak ulubionych stacji. Kliknij &#9733; przy wybranej stacji, aby ją zapisać.</div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Własny link do strumienia (opcjonalnie)</h3>
+        <div class="row" style="margin-bottom:6px;">
+          <input id="inp-radio-custom-name" type="text" placeholder="Nazwa stacji" style="flex:0.75;">
+          <input id="inp-radio-custom-url" type="url" placeholder="https://.../stream.mp3">
+        </div>
+        <button id="btn-radio-custom-play" class="btn btn-sm" type="button" style="width:100%;">Połącz i odtwórz własny adres</button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 5: TIKFINITY I KOPIA ZAPASOWA ==================== -->
+    <div id="tab-connect" class="tab-pane">
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Połączenie TikFinity (WebSocket)</h3>
+        <div class="field">
+          <label for="inp-ws-url">Adres WebSocket</label>
+          <div class="row">
+            <input id="inp-ws-url" type="url" value="ws://localhost:21213/">
+            <button id="btn-reconnect-ws" class="btn btn-primary" type="button" style="flex:0.55;">Połącz ponownie</button>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input id="chk-wait-repeat-end" type="checkbox" checked>
+          <span>Czekaj na koniec serii combo (zalecane, aby uniknąć podwójnego zliczania)</span>
+        </label>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Ostatnie prezenty</h3>
+        <div id="gift-log" class="gift-log">
+          <div style="color:#6b7280;">Brak otrzymanych prezentów. Użyj przycisków Testuj lub trybu testowego.</div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Plik config.json i kopia zapasowa</h3>
+        <div id="config-storage-status" class="field-hint" style="margin-top:0; margin-bottom:8px; color:#d1d5db;">
+          Sprawdzanie połączenia z plikiem <code>config.json</code>...
+        </div>
+        <div class="row-tight">
+          <button id="btn-save-json-now" class="btn btn-success" type="button">Zapisz config.json</button>
+          <button id="btn-export-cfg" class="btn" type="button">Pobierz config.json</button>
+          <button id="btn-import-cfg" class="btn" type="button">Wczytaj JSON</button>
+          <input id="inp-import-file" type="file" accept=".json,application/json" style="display:none;">
+          <button id="btn-reset-all" class="btn btn-danger" type="button">Przywróć domyślne</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cfg-start-bar">
+    <button id="btn-start-clock" class="btn btn-primary btn-start-clock" type="button">
+      &#9654; Uruchom zegar streama
+    </button>
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#9ca3af;">
+      <span>Kliknij <strong>&#9881;</strong> lub naciśnij <strong>C</strong>, aby tu wrócić</span>
+      <span id="save-indicator">Zapisano</span>
+    </div>
+  </div>
+</aside>
+
+<script>
+(function () {
+  'use strict';
+
+  // ==================== BUILT-IN TRANSPARENT SVG THANK-YOU STICKERS ====================
+  function svgDataUrl(svgInner) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">${svgInner}</svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  const DEFAULT_STICKERS = {
+    rose: svgDataUrl(`
+      <g>
+        <path d="M90 156 C90 120, 90 100, 90 86" stroke="#2f9e44" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <path d="M90 128 C64 126, 48 112, 54 102 C64 100, 82 108, 90 122 Z" fill="#40c057" stroke="#1b5e20" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M90 116 C116 112, 130 98, 124 88 C114 88, 98 96, 90 110 Z" fill="#51cf66" stroke="#1b5e20" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="90" cy="68" r="34" fill="#ff4d6d" stroke="#800f2f" stroke-width="5"/>
+        <path d="M64 66 C66 44, 114 44, 116 66 C112 88, 68 88, 64 66 Z" fill="#ff758f" stroke="#800f2f" stroke-width="4"/>
+        <path d="M74 64 C78 52, 102 52, 104 66 C100 76, 80 76, 82 64 C86 58, 96 60, 94 67" fill="none" stroke="#800f2f" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="52" cy="40" r="5" fill="#ffe066"/>
+        <circle cx="132" cy="46" r="4" fill="#ffe066"/>
+        <path d="M134 26 L137 33 L144 36 L137 39 L134 46 L131 39 L124 36 L131 33 Z" fill="#fff3bf"/>
+      </g>
+    `),
+    gg: svgDataUrl(`
+      <g>
+        <path d="M90 16 L106 54 L148 56 L115 83 L126 124 L90 100 L54 124 L65 83 L32 56 L74 54 Z" fill="#ffd43b" stroke="#9c4221" stroke-width="5" stroke-linejoin="round"/>
+        <rect x="34" y="64" width="112" height="60" rx="22" fill="#7048e8" stroke="#ffffff" stroke-width="5"/>
+        <text x="90" y="107" text-anchor="middle" font-family="Fredoka, Arial, sans-serif" font-weight="700" font-size="40" fill="#ffffff">GG!</text>
+      </g>
+    `),
+    icecream: svgDataUrl(`
+      <g>
+        <polygon points="62,92 118,92 90,164" fill="#f4a261" stroke="#7f4f24" stroke-width="5" stroke-linejoin="round"/>
+        <line x1="72" y1="108" x2="105" y2="122" stroke="#b07d4f" stroke-width="3"/>
+        <line x1="78" y1="128" x2="100" y2="138" stroke="#b07d4f" stroke-width="3"/>
+        <circle cx="72" cy="78" r="24" fill="#ff99c8" stroke="#7a1c4b" stroke-width="4.5"/>
+        <circle cx="108" cy="78" r="24" fill="#a9def9" stroke="#1d4e89" stroke-width="4.5"/>
+        <circle cx="90" cy="54" r="26" fill="#fff3b0" stroke="#9c6644" stroke-width="4.5"/>
+        <circle cx="90" cy="28" r="9" fill="#e63946" stroke="#780000" stroke-width="3.5"/>
+        <rect x="80" y="50" width="8" height="3.5" rx="2" fill="#ff4d6d" transform="rotate(-20 84 52)"/>
+        <rect x="97" y="56" width="8" height="3.5" rx="2" fill="#4cc9f0" transform="rotate(25 101 58)"/>
+      </g>
+    `),
+    doughnut: svgDataUrl(`
+      <g>
+        <circle cx="90" cy="92" r="56" fill="#e9b872" stroke="#7f4f24" stroke-width="5"/>
+        <path d="M37 86 C37 50, 143 50, 143 86 C140 100, 128 96, 122 104 C114 114, 102 102, 90 108 C76 114, 66 100, 56 104 C44 108, 38 98, 37 86 Z" fill="#ff70a6" stroke="#8f1d4e" stroke-width="4"/>
+        <circle cx="90" cy="92" r="20" fill="#ffffff" fill-opacity="0"/>
+        <circle cx="90" cy="92" r="21" fill="none" stroke="#7f4f24" stroke-width="5"/>
+        <rect x="64" y="58" width="11" height="4.5" rx="2.2" fill="#ffe066" transform="rotate(-25 69 60)"/>
+        <rect x="106" y="60" width="11" height="4.5" rx="2.2" fill="#72efdd" transform="rotate(20 111 62)"/>
+        <rect x="118" y="84" width="11" height="4.5" rx="2.2" fill="#ffffff" transform="rotate(-15 123 86)"/>
+        <rect x="52" y="82" width="11" height="4.5" rx="2.2" fill="#b197fc" transform="rotate(30 57 84)"/>
+      </g>
+    `),
+    corgi: svgDataUrl(`
+      <g>
+        <path d="M46 78 L34 30 L74 56 Z" fill="#f4a261" stroke="#6c3d15" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M134 78 L146 30 L106 56 Z" fill="#f4a261" stroke="#6c3d15" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M48 68 L42 42 L64 58 Z" fill="#ffcad4"/>
+        <path d="M132 68 L138 42 L116 58 Z" fill="#ffcad4"/>
+        <ellipse cx="90" cy="98" rx="52" ry="44" fill="#f4a261" stroke="#6c3d15" stroke-width="5"/>
+        <path d="M56 112 C56 88, 76 80, 90 74 C104 80, 124 88, 124 112 C124 132, 108 142, 90 142 C72 142, 56 132, 56 112 Z" fill="#ffffff"/>
+        <circle cx="72" cy="94" r="7" fill="#2b2d42"/>
+        <circle cx="108" cy="94" r="7" fill="#2b2d42"/>
+        <circle cx="74" cy="92" r="2.2" fill="#ffffff"/>
+        <circle cx="110" cy="92" r="2.2" fill="#ffffff"/>
+        <ellipse cx="90" cy="108" rx="8" ry="6" fill="#2b2d42"/>
+        <path d="M80 118 Q90 126 100 118" stroke="#6c3d15" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M85 122 Q90 136 95 122 Z" fill="#ff758f"/>
+      </g>
+    `),
+    galaxy: svgDataUrl(`
+      <g>
+        <ellipse cx="90" cy="92" rx="68" ry="26" fill="none" stroke="#72efdd" stroke-width="9" transform="rotate(-20 90 92)"/>
+        <circle cx="90" cy="92" r="36" fill="#5e60ce" stroke="#240046" stroke-width="5"/>
+        <path d="M62 84 Q90 66 118 84 Q96 102 62 94 Z" fill="#9d4edd" opacity="0.85"/>
+        <path d="M28 112 Q90 124 152 72" fill="none" stroke="#ff9ebb" stroke-width="6" stroke-linecap="round"/>
+        <path d="M40 42 L44 52 L54 56 L44 60 L40 70 L36 60 L26 56 L36 52 Z" fill="#ffe066"/>
+        <path d="M142 114 L145 121 L152 124 L145 127 L142 134 L139 127 L132 124 L139 121 Z" fill="#fff3bf"/>
+        <circle cx="136" cy="44" r="5" fill="#72efdd"/>
+      </g>
+    `),
+    default: svgDataUrl(`
+      <g>
+        <rect x="40" y="72" width="100" height="74" rx="14" fill="#ff477e" stroke="#6b0f2a" stroke-width="5"/>
+        <rect x="32" y="54" width="116" height="26" rx="10" fill="#ff7eb3" stroke="#6b0f2a" stroke-width="5"/>
+        <rect x="81" y="54" width="18" height="92" fill="#ffe066" stroke="#6b0f2a" stroke-width="4"/>
+        <path d="M90 54 C70 24, 44 38, 62 54 Z" fill="#ffe066" stroke="#6b0f2a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M90 54 C110 24, 136 38, 118 54 Z" fill="#ffe066" stroke="#6b0f2a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M148 28 L151 35 L158 38 L151 41 L148 48 L145 41 L138 38 L145 35 Z" fill="#fff3bf"/>
+      </g>
+    `)
+  };
+
+  // ==================== DEFAULT CONFIG ====================
+  function createDefaultConfig() {
+    return {
+      initialSeconds: 600,
+      allowExceedMax: true,
+      statusLabel: 'Pozostały czas ciasta',
+      showStatusLabel: true,
+      endText: 'CIASTO ZJEDZONE!',
+      subtitle: '',
+      thankYouTemplate: 'Dziękujemy {user}! +{time}',
+      showThankYouText: true,
+      showFloatingAlert: true,
+      theme: 'pink',
+      customColor: '#ff477e',
+      widgetScale: 100,
+      debugMode: false,
+      autoStartOnSavedConfig: false,
+
+      // Coin-based time addition: S seconds for every X coins
+      secondsPerStep: 15,
+      coinsPerStep: 1,
+      coinMode: 'proportional', // 'proportional' | 'bank'
+      maxAddPerGift: 0,
+      showCoinBank: true,
+
+      // Thank-you image display settings
+      tyPosition: 'top', // 'top' | 'right' | 'left' | 'center'
+      tyMotion: 'slide-right', // 'slide-right' | 'slide-left' | 'pop-bottom' | 'drop-top' | 'zoom-bounce'
+      tyDurationSec: 3.0,
+      tySizePx: 145,
+      autoStripBg: true,
+      bgTolerance: 34,
+
+      // TikFinity connection
+      wsUrl: 'ws://localhost:21213/',
+      waitRepeatEnd: true,
+
+      // Internet Radio + AI Suggestions
+      radio: {
+        volume: 35,
+        muted: false,
+        royaltyFreeOnly: true,
+        autoConnect: true,
+        autoPlayOnStart: false,
+        showOnScreen: false,
+        lastPrompt: '',
+        currentStation: null,
+        favorites: []
+      },
+
+      // Presents (each can have its own transparent thank-you image)
+      presents: [
+        {
+          id: 'p_rose',
+          name: 'Róża',
+          aliases: 'rose, róża',
+          coins: 1,
+          image: DEFAULT_STICKERS.rose,
+          originalImage: '',
+          stripBg: false,
+          customText: 'Dziękujemy {user} za Różę! +{time}',
+          motion: 'inherit',
+          isDefault: false
+        },
+        {
+          id: 'p_gg',
+          name: 'GG',
+          aliases: 'gg',
+          coins: 1,
+          image: DEFAULT_STICKERS.gg,
+          originalImage: '',
+          stripBg: false,
+          customText: 'GG {user}! +{time}',
+          motion: 'inherit',
+          isDefault: false
+        },
+        {
+          id: 'p_icecream',
+          name: 'Lód w rożku',
+          aliases: 'ice cream cone, ice cream, lód w rożku',
+          coins: 1,
+          image: DEFAULT_STICKERS.icecream,
+          originalImage: '',
+          stripBg: false,
+          customText: 'Słodki prezent od {user}! +{time}',
+          motion: 'inherit',
+          isDefault: false
+        },
+        {
+          id: 'p_doughnut',
+          name: 'Pączek',
+          aliases: 'doughnut, donut, pączek',
+          coins: 30,
+          image: DEFAULT_STICKERS.doughnut,
+          originalImage: '',
+          stripBg: false,
+          customText: 'Mniam! Dzięki {user}! +{time}',
+          motion: 'inherit',
+          isDefault: false
+        },
+        {
+          id: 'p_corgi',
+          name: 'Corgi',
+          aliases: 'corgi',
+          coins: 299,
+          image: DEFAULT_STICKERS.corgi,
+          originalImage: '',
+          stripBg: false,
+          customText: 'Hau! Wielkie dzięki {user}! +{time}',
+          motion: 'inherit',
+          isDefault: false
+        },
+        {
+          id: 'p_galaxy',
+          name: 'Galaktyka',
+          aliases: 'galaxy, galaktyka',
+          coins: 1000,
+          image: DEFAULT_STICKERS.galaxy,
+          originalImage: '',
+          stripBg: false,
+          customText: 'GALAKTYKA od {user}! +{time}',
+          motion: 'zoom-bounce',
+          isDefault: false
+        },
+        {
+          id: 'p_default',
+          name: 'Domyślny / Inny prezent',
+          aliases: '*',
+          coins: 1,
+          image: DEFAULT_STICKERS.default,
+          originalImage: '',
+          stripBg: false,
+          customText: '',
+          motion: 'inherit',
+          isDefault: true
+        }
+      ]
+    };
+  }
+
+  // ==================== PERSISTENT STORAGE (config.json API + static config.json + IndexedDB/localStorage) ====================
+  const DB_NAME = 'RaccoonCakeTimerDB';
+  const STORE_NAME = 'settings';
+  const CONFIG_KEY = 'config_v3_pl';
+  const LS_KEY = 'raccoon_cake_timer_config_v3_pl';
+  let serverConfigAvailable = false;
+  let loadedFromConfigFile = false;
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function updateStorageStatusLabel() {
+    const el = document.getElementById('config-storage-status');
+    if (!el) return;
+    if (serverConfigAvailable) {
+      el.innerHTML = '<span style="color:#86efac;">&#10003; Aktywny automatyczny zapis i odczyt z pliku <code>config.json</code> w folderze aplikacji.</span>';
+    } else if (loadedFromConfigFile) {
+      el.innerHTML = '<span style="color:#fde68a;">Wczytano plik <code>config.json</code> (tryb tylko do odczytu — uruchom przez <code>server.py</code>, aby zapisywać automatycznie na dysku).</span>';
+    } else {
+      el.innerHTML = 'Zapisywanie w pamięci przeglądarki. Uruchom aplikację przez <code>server.py</code> (lub <code>start.sh</code>/<code>start.bat</code>), aby automatycznie zapisywać i wczytywać <code>config.json</code> z folderu.';
+    }
+  }
+
+  async function saveToServerConfigJson() {
+    if (window.location.protocol === 'file:') return false;
+    lastLocalConfigSaveAt = Date.now();
+    try {
+      const resp = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config)
+      });
+      if (resp.ok) {
+        serverConfigAvailable = true;
+        try {
+          const info = await resp.json();
+          if (info && typeof info.configVersion === 'number') {
+            liveSync.knownConfigVersion = info.configVersion;
+          }
+        } catch (_) {}
+        updateStorageStatusLabel();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function loadSavedConfig() {
+    // 1. Try local server /api/config (reads config.json from workspace folder)
+    if (window.location.protocol !== 'file:') {
+      try {
+        const resp = await fetch('/api/config', { cache: 'no-store' });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && typeof data === 'object' && !data.error) {
+            serverConfigAvailable = true;
+            loadedFromConfigFile = true;
+            return data;
+          }
+        } else if (resp.status === 404) {
+          // Check if server.py responded with JSON {"exists":false} (meaning POST /api/config IS supported!)
+          try {
+            const ct = resp.headers.get('content-type') || '';
+            if (ct.includes('application/json')) {
+              const info = await resp.json();
+              if (info && info.exists === false) {
+                serverConfigAvailable = true;
+              }
+            }
+          } catch (_) {}
+        }
+      } catch (_) {}
+
+      // 2. Fallback: static config.json file next to HTML on any HTTP server
+      if (!loadedFromConfigFile) {
+        try {
+          const resp = await fetch('config.json', { cache: 'no-store' });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && typeof data === 'object') {
+              loadedFromConfigFile = true;
+              return data;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    // 3. Fallback: IndexedDB
+    try {
+      const db = await openDB();
+      const val = await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(CONFIG_KEY);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      if (val) return val;
+    } catch (_) {}
+
+    // 4. Fallback: localStorage
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+
+    return null;
+  }
+
+  let saveTimer = null;
+  async function persistConfigNow() {
+    const ind = document.getElementById('save-indicator');
+    if (ind) ind.textContent = 'Zapisywanie...';
+    let savedDisk = false;
+    let savedBrowser = false;
+
+    savedDisk = await saveToServerConfigJson();
+
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(config, CONFIG_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      savedBrowser = true;
+    } catch (_) {}
+
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(config));
+      savedBrowser = true;
+    } catch (_) {}
+
+    if (ind) {
+      if (savedDisk) ind.textContent = 'Zapisano w config.json';
+      else if (savedBrowser) ind.textContent = 'Zapisano w przeglądarce';
+      else ind.textContent = 'Niezapisano (brak miejsca)';
+    }
+    return savedDisk || savedBrowser;
+  }
+
+  function scheduleSave() {
+    if (applyingRemote) return;
+    const ind = document.getElementById('save-indicator');
+    if (ind) ind.textContent = 'Zapisywanie...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistConfigNow, 250);
+  }
+
+  // ==================== CLIENT-SIDE BACKGROUND REMOVAL (SOLID FAST-PATH + BROWSER AI) ====================
+  let aiBgRemoverPromise = null;
+
+  async function loadAiBgRemover() {
+    if (!aiBgRemoverPromise) {
+      aiBgRemoverPromise = (async () => {
+        const urls = [
+          'https://esm.sh/@imgly/background-removal@1.5.5',
+          'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm'
+        ];
+        let lastErr = null;
+        for (const u of urls) {
+          try {
+            const mod = await import(u);
+            if (typeof mod.removeBackground === 'function') return mod.removeBackground;
+            if (mod.default && typeof mod.default === 'function') return mod.default;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        aiBgRemoverPromise = null;
+        throw lastErr || new Error('Nie można załadować modelu AI');
+      })();
+    }
+    return aiBgRemoverPromise;
+  }
+
+  function resizeAndTrimCanvas(canvas, maxDim) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const data = ctx.getImageData(0, 0, w, h).data;
+
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    let sx = 0, sy = 0, sw = w, sh = h;
+    if (maxX > minX && maxY > minY) {
+      const pad = 4;
+      sx = Math.max(0, minX - pad);
+      sy = Math.max(0, minY - pad);
+      sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
+      sh = Math.min(h - sy, maxY - minY + 1 + pad * 2);
+    }
+
+    let dw = sw, dh = sh;
+    if (Math.max(dw, dh) > maxDim) {
+      const s = maxDim / Math.max(dw, dh);
+      dw = Math.max(1, Math.round(dw * s));
+      dh = Math.max(1, Math.round(dh * s));
+    }
+
+    const out = document.createElement('canvas');
+    out.width = dw;
+    out.height = dh;
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(canvas, sx, sy, sw, sh, 0, 0, dw, dh);
+    return out.toDataURL('image/png');
+  }
+
+  function inspectImageBorder(data, w, h) {
+    // Sample 40 pixels around the perimeter to check if already transparent or uniform solid background
+    const samples = [];
+    let transparentCount = 0;
+    const steps = 10;
+    for (let i = 0; i < steps; i++) {
+      const x = Math.min(w - 1, Math.round((i / (steps - 1)) * (w - 1)));
+      const y = Math.min(h - 1, Math.round((i / (steps - 1)) * (h - 1)));
+      const pts = [
+        (0 * w + x) * 4,
+        ((h - 1) * w + x) * 4,
+        (y * w + 0) * 4,
+        (y * w + (w - 1)) * 4
+      ];
+      for (const o of pts) {
+        if (data[o + 3] < 24) {
+          transparentCount++;
+        } else {
+          samples.push([data[o], data[o + 1], data[o + 2]]);
+        }
+      }
+    }
+
+    const total = steps * 4;
+    if (transparentCount >= total * 0.65) {
+      return { alreadyTransparent: true, isUniformSolid: false };
+    }
+    if (samples.length === 0) {
+      return { alreadyTransparent: true, isUniformSolid: false };
+    }
+
+    // Compute mean & max/std deviation across border samples
+    let mr = 0, mg = 0, mb = 0;
+    for (const s of samples) { mr += s[0]; mg += s[1]; mb += s[2]; }
+    mr /= samples.length; mg /= samples.length; mb /= samples.length;
+
+    let sumSq = 0;
+    for (const s of samples) {
+      const dr = s[0] - mr, dg = s[1] - mg, db = s[2] - mb;
+      sumSq += (dr * dr + dg * dg + db * db) / 3;
+    }
+    const stdDev = Math.sqrt(sumSq / samples.length);
+
+    // Real photos (trees, rooms, landscapes) have high border stdDev (> 26); solid/white/studio BGs have low stdDev
+    return {
+      alreadyTransparent: false,
+      isUniformSolid: stdDev < 24,
+      bg: [mr, mg, mb],
+      stdDev
+    };
+  }
+
+  function stripSolidBackgroundFromImage(imgElement, tolerance, forceStrip) {
+    const maxDim = 900;
+    let w = imgElement.naturalWidth || imgElement.width;
+    let h = imgElement.naturalHeight || imgElement.height;
+    if (!w || !h) return null;
+
+    if (Math.max(w, h) > maxDim) {
+      const s = maxDim / Math.max(w, h);
+      w = Math.max(1, Math.round(w * s));
+      h = Math.max(1, Math.round(h * s));
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imgElement, 0, 0, w, h);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const info = inspectImageBorder(data, w, h);
+
+    if (info.alreadyTransparent && !forceStrip) {
+      return { dataUrl: resizeAndTrimCanvas(canvas, maxDim), stripped: false, needsAi: false };
+    }
+
+    if (!info.isUniformSolid) {
+      // Do NOT corrupt full-color photos with naive flood-fill! Return crisp 32-bit original & flag needsAi.
+      return { dataUrl: canvas.toDataURL('image/png'), stripped: false, needsAi: true };
+    }
+
+    const [br, bg, bb] = info.bg;
+    const tol = Math.max(10, Number(tolerance) || 34);
+    const softTol = tol + 22;
+    const total = w * h;
+    const visited = new Uint8Array(total);
+    const isBg = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let qHead = 0, qTail = 0;
+
+    function colorDist(pixelIdx) {
+      const o = pixelIdx * 4;
+      if (data[o + 3] < 20) return 0;
+      const dr = data[o] - br;
+      const dg = data[o + 1] - bg;
+      const db = data[o + 2] - bb;
+      return Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
+    }
+
+    function trySeed(x, y) {
+      const p = y * w + x;
+      if (visited[p]) return;
+      if (colorDist(p) <= tol) {
+        visited[p] = 1;
+        isBg[p] = 1;
+        queue[qTail++] = p;
+      }
+    }
+
+    for (let x = 0; x < w; x++) {
+      trySeed(x, 0);
+      trySeed(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      trySeed(0, y);
+      trySeed(w - 1, y);
+    }
+
+    while (qHead < qTail) {
+      const p = queue[qHead++];
+      const x = p % w;
+      const y = (p - x) / w;
+
+      if (x > 0) {
+        const n = p - 1;
+        if (!visited[n] && colorDist(n) <= tol) { visited[n] = 1; isBg[n] = 1; queue[qTail++] = n; }
+      }
+      if (x + 1 < w) {
+        const n = p + 1;
+        if (!visited[n] && colorDist(n) <= tol) { visited[n] = 1; isBg[n] = 1; queue[qTail++] = n; }
+      }
+      if (y > 0) {
+        const n = p - w;
+        if (!visited[n] && colorDist(n) <= tol) { visited[n] = 1; isBg[n] = 1; queue[qTail++] = n; }
+      }
+      if (y + 1 < h) {
+        const n = p + w;
+        if (!visited[n] && colorDist(n) <= tol) { visited[n] = 1; isBg[n] = 1; queue[qTail++] = n; }
+      }
+    }
+
+    for (let p = 0; p < total; p++) {
+      const o = p * 4;
+      if (isBg[p]) {
+        data[o + 3] = 0;
+        continue;
+      }
+      const x = p % w;
+      const y = (p - x) / w;
+      const touchesBg =
+        (x > 0 && isBg[p - 1]) ||
+        (x + 1 < w && isBg[p + 1]) ||
+        (y > 0 && isBg[p - w]) ||
+        (y + 1 < h && isBg[p + w]);
+      if (touchesBg) {
+        const d = colorDist(p);
+        if (d < softTol) {
+          const a = Math.max(0, Math.min(1, (d - tol * 0.5) / (softTol - tol * 0.5)));
+          data[o + 3] = Math.round(data[o + 3] * a);
+        }
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return { dataUrl: resizeAndTrimCanvas(canvas, maxDim), stripped: true, needsAi: false };
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const bstr = atob(parts[1]);
+    const u8 = new Uint8Array(bstr.length);
+    for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+    return new Blob([u8], { type: mime });
+  }
+
+  function blobToImage(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+      img.src = url;
+    });
+  }
+
+  async function removeBackgroundWithAI(rawDataUrl, onProgress) {
+    const removeBg = await loadAiBgRemover();
+    const inputBlob = dataUrlToBlob(rawDataUrl);
+    const outBlob = await removeBg(inputBlob, {
+      model: 'isnet_quint8',
+      output: { format: 'image/png', quality: 1 },
+      progress: (key, current, total) => {
+        if (onProgress && total > 0) {
+          const pct = Math.min(99, Math.round((current / total) * 100));
+          onProgress(pct);
+        }
+      }
+    });
+    const outImg = await blobToImage(outBlob);
+    const canvas = document.createElement('canvas');
+    canvas.width = outImg.naturalWidth || outImg.width;
+    canvas.height = outImg.naturalHeight || outImg.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(outImg, 0, 0);
+    return { dataUrl: resizeAndTrimCanvas(canvas, 900), stripped: true };
+  }
+
+  function processImageDataUrl(rawDataUrl, shouldStrip, tolerance, onProgress, forceAi) {
+    return new Promise((resolve) => {
+      if (!rawDataUrl) return resolve({ dataUrl: '', stripped: false });
+      if (rawDataUrl.startsWith('data:image/gif') && !shouldStrip) {
+        return resolve({ dataUrl: rawDataUrl, stripped: false });
+      }
+      if (rawDataUrl.startsWith('data:image/svg+xml')) {
+        return resolve({ dataUrl: rawDataUrl, stripped: false });
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = async () => {
+        try {
+          if (!shouldStrip) {
+            // Preserve full 32-bit quality (resize only if very large)
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            const maxDim = 900;
+            const s = Math.max(w, h) > maxDim ? maxDim / Math.max(w, h) : 1;
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * s));
+            c.height = Math.max(1, Math.round(h * s));
+            const cx = c.getContext('2d');
+            cx.imageSmoothingEnabled = true;
+            cx.imageSmoothingQuality = 'high';
+            cx.drawImage(img, 0, 0, c.width, c.height);
+            return resolve({ dataUrl: c.toDataURL('image/png'), stripped: false });
+          }
+
+          if (!forceAi) {
+            const fast = stripSolidBackgroundFromImage(img, tolerance, false);
+            if (fast && !fast.needsAi) {
+              return resolve({ dataUrl: fast.dataUrl, stripped: fast.stripped });
+            }
+          }
+
+          // Complex photo background (or explicit AI button click) -> run browser AI segmentation!
+          if (onProgress) onProgress(5);
+          try {
+            const aiRes = await removeBackgroundWithAI(rawDataUrl, onProgress);
+            return resolve(aiRes);
+          } catch (aiErr) {
+            console.warn('AI background removal unavailable:', aiErr);
+            // Fall back cleanly to full-color crisp PNG without corrupting colors
+            const fallback = stripSolidBackgroundFromImage(img, tolerance, false);
+            return resolve({
+              dataUrl: fallback ? fallback.dataUrl : rawDataUrl,
+              stripped: false,
+              aiFailed: true
+            });
+          }
+        } catch (_) {
+          resolve({ dataUrl: rawDataUrl, stripped: false });
+        }
+      };
+      img.onerror = () => resolve({ dataUrl: rawDataUrl, stripped: false });
+      img.src = rawDataUrl;
+    });
+  }
+
+  // ==================== RUNTIME STATE ====================
+  let config = createDefaultConfig();
+  let maxSeconds = config.initialSeconds;
+  let currentSeconds = config.initialSeconds;
+  let isPaused = true; // Starts paused on Setup screen until user clicks "Start Stream Clock"
+  let hasStartedClock = false;
+  let bankedCoins = 0;
+  let missingFiles = [];
+  let giftLogEntries = [];
+
+  // Thank-you animation queue
+  const tyQueue = [];
+  let tyPlaying = false;
+  let raccoonAnimTimer = null;
+  let pawAnimTimer = null;
+
+  // WebSocket handle
+  let ws = null;
+  let wsReconnectTimer = null;
+
+  // ==================== DOM ELEMENTS ====================
+  const widgetContainer = document.getElementById('widget-container');
+  const stageEl = document.getElementById('stage');
+  const raccoonWrap = document.getElementById('raccoon-wrap');
+  const pawWrap = document.getElementById('paw-wrap');
+  const cakeWrap = document.getElementById('cake-wrap');
+  const timerEl = document.getElementById('timer');
+  const statusLabelEl = document.getElementById('status-label');
+  const subtitleLabelEl = document.getElementById('subtitle-label');
+  const coinBankPill = document.getElementById('coin-bank-pill');
+  const radioOnScreenPill = document.getElementById('radio-onscreen-pill');
+  const radioAudio = document.getElementById('radio-audio');
+  const errorEl = document.getElementById('error-msg');
+  const tyAnchor = document.getElementById('thankyou-anchor');
+  const configPanel = document.getElementById('config-panel');
+  const configTrigger = document.getElementById('config-trigger');
+  const wsStatusEl = document.getElementById('ws-status');
+
+  // ==================== CORE ARTWORK FALLBACK (PNG -> JPG WITH CANVAS STRIP) ====================
+  function setupArtFallback(imgId, pngName, jpgName) {
+    const el = document.getElementById(imgId);
+    el.addEventListener('error', function onErr() {
+      if (el.dataset.triedFallback) {
+        if (missingFiles.indexOf(pngName) === -1) {
+          missingFiles.push(pngName);
+          errorEl.style.display = 'block';
+          errorEl.textContent = 'Brakujący plik graficzny w folderze: ' + missingFiles.join(', ');
+        }
+        return;
+      }
+      el.dataset.triedFallback = '1';
+      // Try loading legacy .jpg and strip its white background on canvas
+      const tmp = new Image();
+      tmp.onload = () => {
+        try {
+          const res = stripSolidBackgroundFromImage(tmp, 22, true);
+          el.src = res ? res.dataUrl : jpgName;
+        } catch (_) {
+          el.src = jpgName;
+        }
+      };
+      tmp.onerror = () => {
+        el.src = jpgName;
+      };
+      tmp.src = jpgName;
+    });
+  }
+
+  setupArtFallback('raccoon-img', 'raccoon.png', 'raccoon.jpg');
+  setupArtFallback('paw-img', 'paw.png', 'paw.jpg');
+  setupArtFallback('cake-img', 'cake-body.png', 'cake.png');
+  setupArtFallback('cake-plate-img', 'cake-plate.png', 'cake.png');
+
+  // ==================== FORMATTING HELPERS ====================
+  function formatTime(secs) {
+    const total = Math.max(0, Math.floor(secs));
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const rem = total % 60;
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    if (hrs > 0) {
+      return hrs + ':' + pad(mins) + ':' + pad(rem);
+    }
+    return mins + ':' + pad(rem);
+  }
+
+  function formatDurationShort(secs) {
+    const s = Math.max(0, Math.round(secs));
+    if (s === 0) return '0s';
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    const parts = [];
+    if (hrs > 0) parts.push(hrs + 'h');
+    if (mins > 0) parts.push(mins + 'm');
+    if (rem > 0) parts.push(rem + 's');
+    return parts.join(' ');
+  }
+
+  function splitHMS(totalSeconds) {
+    const t = Math.max(0, Math.floor(totalSeconds));
+    return {
+      h: Math.floor(t / 3600),
+      m: Math.floor((t % 3600) / 60),
+      s: t % 60
+    };
+  }
+
+  function darkenHex(hex, factor) {
+    const clean = (hex || '#ff477e').replace('#', '');
+    if (clean.length !== 6) return '#b81d4c';
+    const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+    const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+    const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+    return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function lightenHex(hex, amount) {
+    const clean = (hex || '#ff477e').replace('#', '');
+    if (clean.length !== 6) return '#ff7eb3';
+    const r = Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) + (255 - parseInt(clean.slice(0, 2), 16)) * amount));
+    const g = Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) + (255 - parseInt(clean.slice(2, 4), 16)) * amount));
+    const b = Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) + (255 - parseInt(clean.slice(4, 6), 16)) * amount));
+    return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ==================== APPLY VISUALS & THEME ====================
+  const THEMES = {
+    pink:   { top: '#ff7eb3', bottom: '#ff477e', shadow: '#b81d4c', label: '#fff3b0' },
+    purple: { top: '#b185ff', bottom: '#7c3aed', shadow: '#4c1d95', label: '#fef08a' },
+    gold:   { top: '#fcd34d', bottom: '#f59e0b', shadow: '#b45309', label: '#ffffff' },
+    mint:   { top: '#5eead4', bottom: '#10b981', shadow: '#047857', label: '#fef9c3' }
+  };
+
+  function applyAppearance() {
+    const root = document.documentElement;
+    root.style.setProperty('--widget-scale', String((config.widgetScale || 100) / 100));
+    root.style.setProperty('--ty-size', (config.tySizePx || 145) + 'px');
+
+    let t = THEMES[config.theme];
+    if (!t) {
+      const base = config.customColor || '#ff477e';
+      t = {
+        top: lightenHex(base, 0.28),
+        bottom: base,
+        shadow: darkenHex(base, 0.65),
+        label: '#fff3b0'
+      };
+    }
+    root.style.setProperty('--timer-bg-top', t.top);
+    root.style.setProperty('--timer-bg-bottom', t.bottom);
+    root.style.setProperty('--timer-shadow', t.shadow);
+    root.style.setProperty('--timer-label-color', t.label);
+
+    // Screen text
+    statusLabelEl.textContent = config.statusLabel || '';
+    statusLabelEl.style.display = config.showStatusLabel && config.statusLabel.trim() ? 'block' : 'none';
+
+    const sub = (config.subtitle || '').trim();
+    subtitleLabelEl.textContent = sub;
+    subtitleLabelEl.style.display = sub ? 'block' : 'none';
+
+    // Thank-you anchor position
+    tyAnchor.className = 'pos-' + (config.tyPosition || 'top');
+
+    updateCakeVisuals();
+    updateCoinBankVisual();
+  }
+
+  const cakeBitePath = document.getElementById('cake-bite-path');
+  const debugHudEl = document.getElementById('debug-hud');
+  const debugKeysEl = document.getElementById('debug-keys');
+
+  function buildCakeBitePath(cutX) {
+    // Carves bold semicircular cartoon raccoon bite marks along the eaten left edge of the cake
+    const bites = 4;
+    const step = 1 / bites;
+    const rx = 0.055; // Bite arc horizontal depth (~12px deep on 216px cake)
+    const ry = step * 0.5;
+    // Start slightly left of cutX for outer cusps, curving inward (right) with semicircular arcs
+    const xBase = Math.max(0.02, cutX - rx * 0.45);
+    let d = `M ${xBase.toFixed(4)} 0 L 1 0 L 1 1 L ${xBase.toFixed(4)} 1`;
+    for (let i = bites; i >= 1; i--) {
+      const yTop = ((i - 1) * step).toFixed(4);
+      // Sweep-flag 0 going bottom -> top arches right (into the cake) like real semicircular tooth/mouth chomps!
+      d += ` A ${rx.toFixed(4)} ${ry.toFixed(4)} 0 0 0 ${xBase.toFixed(4)} ${yTop}`;
+    }
+    return d + ' Z';
+  }
+
+  function renderDebugHud() {
+    if (!debugHudEl || !debugKeysEl) return;
+    const active = !!config.debugMode;
+    debugHudEl.classList.toggle('visible', active);
+    if (!active) return;
+
+    const buttons = [];
+    const maxKeys = Math.min(9, config.presents.length);
+    for (let i = 0; i < maxKeys; i++) {
+      const p = config.presents[i];
+      const label = p.isDefault ? 'Inny' : (p.name || 'Prezent');
+      buttons.push(`<button type="button" class="debug-key-btn" data-debug-present="${i}"><kbd>${i + 1}</kbd> ${escapeHtml(label)}</button>`);
+    }
+    buttons.push('<button type="button" class="debug-key-btn" data-debug-action="bite"><kbd>0</kbd> Ugryź (-1m)</button>');
+    buttons.push('<button type="button" class="debug-key-btn" data-debug-action="reset"><kbd>R</kbd> Resetuj</button>');
+    buttons.push('<button type="button" class="debug-key-btn" data-debug-action="pause"><kbd>Spacja</kbd> Pauza</button>');
+    debugKeysEl.innerHTML = buttons.join('');
+
+    debugKeysEl.querySelectorAll('[data-debug-present]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.debugPresent, 10);
+        const p = config.presents[idx];
+        if (p) triggerGiftReaction(p.isDefault ? 'Tajemniczy prezent' : p.name, 'Widz' + (idx + 1), p.coins || 1, 1);
+      });
+    });
+    const biteBtn = debugKeysEl.querySelector('[data-debug-action="bite"]');
+    if (biteBtn) biteBtn.addEventListener('click', triggerDebugBite);
+    const resetBtn = debugKeysEl.querySelector('[data-debug-action="reset"]');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      maxSeconds = config.initialSeconds;
+      currentSeconds = config.initialSeconds;
+      updateCakeVisuals();
+      syncCurrentTimeInputs();
+    });
+    const pauseBtn = debugKeysEl.querySelector('[data-debug-action="pause"]');
+    if (pauseBtn) pauseBtn.addEventListener('click', () => {
+      isPaused = !isPaused;
+      document.getElementById('btn-pause').textContent = isPaused ? 'Wznów' : 'Pauza';
+      updateCakeVisuals();
+    });
+  }
+
+  function triggerDebugBite() {
+    const step = Math.max(15, Math.round(maxSeconds * 0.1));
+    currentSeconds = Math.max(0, currentSeconds - Math.min(60, step));
+    updateCakeVisuals();
+    syncCurrentTimeInputs();
+  }
+
+  function updateCakeVisuals() {
+    if (currentSeconds > 0) {
+      timerEl.textContent = formatTime(currentSeconds);
+      timerEl.classList.remove('end-text-mode');
+    } else {
+      timerEl.textContent = config.endText || 'CIASTO ZJEDZONE!';
+      timerEl.classList.add('end-text-mode');
+    }
+
+    const denom = Math.max(1, maxSeconds);
+    const ratio = Math.max(0, Math.min(1, currentSeconds / denom));
+
+    if (ratio >= 0.999) {
+      // Full untouched cake
+      cakeWrap.style.clipPath = 'none';
+      cakeWrap.style.opacity = '1';
+    } else if (ratio <= 0) {
+      // Completely eaten: only the empty ceramic plate with crumbs remains
+      cakeWrap.style.clipPath = 'inset(0px 0px 0px 100%)';
+      cakeWrap.style.opacity = '0';
+    } else {
+      // Smooth continuous bite-by-bite reduction from left (10.5%) to right (89.5%)
+      const eatenFrac = 1 - ratio;
+      const cutX = 0.105 + eatenFrac * 0.79;
+      if (cakeBitePath) {
+        cakeBitePath.setAttribute('d', buildCakeBitePath(cutX));
+        cakeWrap.style.clipPath = 'url(#cake-bite-clip)';
+      } else {
+        cakeWrap.style.clipPath = `inset(0px 0px 0px ${(cutX * 100).toFixed(2)}%)`;
+      }
+      cakeWrap.style.opacity = '1';
+    }
+
+    widgetContainer.classList.toggle('paused-state', isPaused || currentSeconds <= 0);
+  }
+
+  function updateCoinBankVisual() {
+    const show = config.coinMode === 'bank' && config.showCoinBank && config.coinsPerStep > 1 && bankedCoins > 0;
+    if (show) {
+      coinBankPill.style.display = 'block';
+      coinBankPill.textContent = `Skarbonka: ${bankedCoins} / ${config.coinsPerStep} (+${formatDurationShort(config.secondsPerStep)})`;
+    } else {
+      coinBankPill.style.display = 'none';
+    }
+    const lblBank = document.getElementById('lbl-bank-val');
+    if (lblBank) lblBank.textContent = `${bankedCoins} / ${config.coinsPerStep}`;
+  }
+
+  // ==================== COIN-BASED TIME CALCULATION ====================
+  function computeSecondsForCoins(totalCoins, applyToBank) {
+    const coins = Math.max(0, Number(totalCoins) || 0);
+    const secPer = Math.max(1, Number(config.secondsPerStep) || 15);
+    const coinsPer = Math.max(1, Number(config.coinsPerStep) || 1);
+    const cap = Math.max(0, Number(config.maxAddPerGift) || 0);
+
+    let added = 0;
+    if (config.coinMode === 'bank') {
+      const combined = (applyToBank ? bankedCoins : 0) + coins;
+      const steps = Math.floor(combined / coinsPer);
+      added = steps * secPer;
+      if (applyToBank) {
+        bankedCoins = combined % coinsPer;
+        updateCoinBankVisual();
+      }
+    } else {
+      // Proportional exact ratio
+      const exact = (coins / coinsPer) * secPer;
+      added = coins > 0 ? Math.max(1, Math.round(exact)) : 0;
+    }
+
+    if (cap > 0 && added > cap) {
+      added = cap;
+    }
+    return added;
+  }
+
+  // ==================== PRESENT MATCHING ====================
+  function findMatchingPresent(giftName) {
+    const norm = String(giftName || '').toLowerCase().trim();
+    let fallback = null;
+    for (const p of config.presents) {
+      if (p.isDefault || p.aliases === '*') {
+        fallback = p;
+        continue;
+      }
+      const names = [p.name, ...(p.aliases || '').split(',')]
+        .map((s) => s.toLowerCase().trim())
+        .filter(Boolean);
+      if (names.includes(norm)) {
+        return p;
+      }
+    }
+    return fallback || config.presents[config.presents.length - 1] || null;
+  }
+
+  // ==================== THANK-YOU QUEUE & ANIMATION ====================
+  function enqueueThankYou(item) {
+    tyQueue.push(item);
+    if (!tyPlaying) {
+      playNextThankYou();
+    }
+  }
+
+  function playNextThankYou() {
+    if (tyQueue.length === 0) {
+      tyPlaying = false;
+      return;
+    }
+    tyPlaying = true;
+    const item = tyQueue.shift();
+    const motionClass = 'motion-' + (item.motion && item.motion !== 'inherit' ? item.motion : (config.tyMotion || 'slide-right'));
+    const holdMs = Math.max(800, Math.round((Number(config.tyDurationSec) || 3) * 1000));
+
+    tyAnchor.innerHTML = '';
+
+    const card = document.createElement('div');
+    card.className = `thankyou-card ${motionClass} entering`;
+
+    if (item.image) {
+      const img = document.createElement('img');
+      img.className = 'thankyou-img';
+      img.src = item.image;
+      img.alt = item.giftName || 'Thank You';
+      card.appendChild(img);
+    }
+
+    if (config.showThankYouText && item.caption) {
+      const cap = document.createElement('div');
+      cap.className = 'thankyou-caption';
+      cap.textContent = item.caption;
+      card.appendChild(cap);
+    }
+
+    tyAnchor.appendChild(card);
+
+    setTimeout(() => {
+      card.classList.remove('entering');
+      card.classList.add('leaving');
+      setTimeout(() => {
+        card.remove();
+        playNextThankYou();
+      }, 440);
+    }, holdMs);
+  }
+
+  // ==================== TRIGGER GIFT REACTION ====================
+  function formatCaption(template, vars) {
+    return String(template || '')
+      .replace(/\{user\}/gi, vars.user)
+      .replace(/\{gift\}/gi, vars.gift)
+      .replace(/\{coins\}/gi, String(vars.coins))
+      .replace(/\{time\}/gi, vars.time)
+      .replace(/\{count\}/gi, String(vars.count));
+  }
+
+  function triggerGiftReaction(giftName, senderName, coinValue, repeatCount, dedupeKey) {
+    const count = Math.max(1, Number(repeatCount) || 1);
+    const present = findMatchingPresent(giftName);
+
+    // Coin value: prefer live packet coin value, fallback to present's configured coin value
+    const unitCoins = (typeof coinValue === 'number' && coinValue > 0)
+      ? coinValue
+      : (present ? Math.max(1, Number(present.coins) || 1) : 1);
+    const totalCoins = unitCoins * count;
+
+    const prevBank = bankedCoins;
+    const addedSeconds = computeSecondsForCoins(totalCoins, true);
+
+    // Synchronized mode: server applies the time atomically & broadcasts the animation to all views
+    if (liveSync.enabled) {
+      if (liveSync.snap) liveSync.snap.b = bankedCoins;
+      sendGiftToServer({
+        giftName, senderName, totalCoins, count, addedSeconds, prevBank,
+        dedupeKey: dedupeKey || (instanceId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))
+      });
+      return;
+    }
+
+    if (addedSeconds > 0) {
+      currentSeconds += addedSeconds;
+      if (config.allowExceedMax && currentSeconds > maxSeconds) {
+        maxSeconds = currentSeconds;
+      } else if (!config.allowExceedMax && currentSeconds > maxSeconds) {
+        currentSeconds = maxSeconds;
+      }
+      updateCakeVisuals();
+      syncCurrentTimeInputs();
+    }
+
+    playGiftAnimation(giftName, senderName, totalCoins, count, addedSeconds);
+  }
+
+  async function sendGiftToServer(g) {
+    const st = await postLiveState({
+      addSeconds: g.addedSeconds,
+      allowExceed: !!config.allowExceedMax,
+      bankedCoins,
+      event: {
+        dedupeKey: g.dedupeKey,
+        giftName: g.giftName,
+        sender: g.senderName || '',
+        coins: g.totalCoins,
+        count: g.count,
+        addedSeconds: g.addedSeconds,
+        originId: instanceId
+      }
+    });
+    if (!st) {
+      // Server unreachable: fall back to purely local handling
+      if (g.addedSeconds > 0) {
+        currentSeconds += g.addedSeconds;
+        if (currentSeconds > maxSeconds) {
+          if (config.allowExceedMax) maxSeconds = currentSeconds; else currentSeconds = maxSeconds;
+        }
+        updateCakeVisuals();
+      }
+      playGiftAnimation(g.giftName, g.senderName, g.totalCoins, g.count, g.addedSeconds);
+      return;
+    }
+    if (st.duplicate) {
+      // Another open view already counted this exact TikTok gift — undo our coin-bank change
+      bankedCoins = g.prevBank;
+      adoptServerState(st);
+      return;
+    }
+    adoptServerState(st);
+    if (st.lastEvent && st.lastEvent.id) {
+      liveSync.lastEventId = Math.max(liveSync.lastEventId, st.lastEvent.id);
+    }
+    playGiftAnimation(g.giftName, g.senderName, g.totalCoins, g.count, g.addedSeconds);
+  }
+
+  function playGiftAnimation(giftName, senderName, totalCoins, count, addedSeconds) {
+    const present = findMatchingPresent(giftName);
+    totalCoins = Math.max(1, Number(totalCoins) || 1);
+    count = Math.max(1, Number(count) || 1);
+    addedSeconds = Math.max(0, Number(addedSeconds) || 0);
+
+    // Bounce raccoon & speed up paw, then cleanly restore infinite idle animations!
+    clearTimeout(raccoonAnimTimer);
+    clearTimeout(pawAnimTimer);
+
+    raccoonWrap.classList.remove('excited-bounce');
+    void raccoonWrap.offsetWidth;
+    raccoonWrap.classList.add('excited-bounce');
+    raccoonAnimTimer = setTimeout(() => {
+      raccoonWrap.classList.remove('excited-bounce');
+    }, 1350);
+
+    pawWrap.classList.remove('paw-fast');
+    void pawWrap.offsetWidth;
+    pawWrap.classList.add('paw-fast');
+    pawAnimTimer = setTimeout(() => {
+      pawWrap.classList.remove('paw-fast');
+    }, 2250);
+
+    const timeLabel = addedSeconds > 0
+      ? '+' + formatDurationShort(addedSeconds)
+      : `${bankedCoins}/${config.coinsPerStep} monet`;
+
+    // Floating +time badge over stage (offset away from thank-you top caption)
+    if (config.showFloatingAlert) {
+      const popup = document.createElement('div');
+      popup.className = 'floating-alert';
+      popup.textContent = senderName ? `${senderName}: ${timeLabel}` : timeLabel;
+      popup.style.top = (config.tyPosition === 'top' ? 56 : 12) + 'px';
+      popup.style.left = (250 + Math.random() * 140) + 'px';
+      stageEl.appendChild(popup);
+      setTimeout(() => popup.remove(), 1800);
+    }
+
+    // Enqueue thank-you transparent image
+    if (present && (present.image || config.showThankYouText)) {
+      const tpl = (present.customText && present.customText.trim())
+        ? present.customText
+        : (config.thankYouTemplate || 'Dziękujemy {user}! +{time}');
+      const caption = formatCaption(tpl, {
+        user: senderName || 'Widz',
+        gift: giftName || present.name || 'Prezent',
+        coins: totalCoins,
+        time: addedSeconds > 0 ? formatDurationShort(addedSeconds) : `${totalCoins}m`,
+        count
+      });
+      enqueueThankYou({
+        image: present.image,
+        giftName: giftName || present.name,
+        caption,
+        motion: present.motion || 'inherit'
+      });
+    }
+
+    // Add to log
+    const nowStr = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    giftLogEntries.unshift({
+      time: nowStr,
+      user: senderName || 'Widz',
+      gift: giftName || 'Prezent',
+      coins: totalCoins,
+      added: addedSeconds
+    });
+    if (giftLogEntries.length > 15) giftLogEntries.pop();
+    renderGiftLog();
+  }
+
+  function renderGiftLog() {
+    const logEl = document.getElementById('gift-log');
+    if (!logEl) return;
+    if (giftLogEntries.length === 0) {
+      logEl.innerHTML = '<div style="color:#6b7280;">Brak otrzymanych prezentów. Użyj przycisków Testuj lub trybu testowego.</div>';
+      return;
+    }
+    logEl.innerHTML = giftLogEntries.map((e) => `
+      <div class="gift-log-entry">
+        <span><strong>${escapeHtml(e.user)}</strong> &middot; ${escapeHtml(e.gift)} (${e.coins} mon.)</span>
+        <span style="color:#fde68a; white-space:nowrap;">${e.added > 0 ? '+' + formatDurationShort(e.added) : 'skarbonka'} &middot; ${e.time}</span>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ==================== LIVE STATE SYNC (Panel <-> TikTok LIVE Studio / OBS source) ====================
+  const urlParams = new URLSearchParams(window.location.search);
+  const pathLower = (window.location.pathname || '').toLowerCase();
+  const isOverlayMode =
+    urlParams.get('overlay') === '1' ||
+    urlParams.get('autostart') === '1' ||
+    pathLower.endsWith('/overlay') ||
+    pathLower.endsWith('/overlay.html');
+  const instanceId = 'i' + Math.random().toString(36).slice(2, 10);
+  let applyingRemote = false;
+  let lastLocalConfigSaveAt = 0;
+  let radioIntendedPlaying = false;
+  let remoteRadioPlaying = false;
+  const liveSync = {
+    enabled: false,
+    snap: null,
+    lastVersion: -1,
+    lastEventId: 0,
+    knownConfigVersion: -1,
+    radioRev: 0,
+    overlayConnected: false,
+    pollBusy: false
+  };
+  let timeBaseSeconds = currentSeconds;
+  let timeBaseAt = Date.now();
+
+  if (isOverlayMode) document.body.classList.add('overlay-mode');
+
+  function takeSnap() {
+    return { c: currentSeconds, m: maxSeconds, p: isPaused, h: hasStartedClock, b: bankedCoins };
+  }
+
+  function rebaseTime() {
+    timeBaseSeconds = currentSeconds;
+    timeBaseAt = Date.now();
+  }
+
+  async function postLiveState(patch) {
+    if (!liveSync.enabled) return null;
+    try {
+      const resp = await fetch('/api/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (!resp.ok) return null;
+      const st = await resp.json();
+      if (st && typeof st.version === 'number' && !st.duplicate) {
+        liveSync.lastVersion = st.version;
+      }
+      return st;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function pushTimeState() {
+    postLiveState({
+      hasStarted: hasStartedClock,
+      running: !isPaused,
+      currentSeconds,
+      maxSeconds,
+      bankedCoins
+    });
+  }
+
+  function adoptServerState(st) {
+    if (!st) return;
+    hasStartedClock = !!st.hasStarted;
+    isPaused = !st.running;
+    maxSeconds = Math.max(1, Number(st.maxSeconds) || maxSeconds);
+    currentSeconds = Math.max(0, Number(st.effectiveSeconds) || 0);
+    bankedCoins = Math.max(0, Number(st.bankedCoins) || 0);
+    rebaseTime();
+    if (st.running && st.serverNowMs && st.updatedAtMs) {
+      // Align sub-second phase with the server so every view ticks at the same moment
+      timeBaseAt = Date.now() - (Math.max(0, st.serverNowMs - st.updatedAtMs) % 1000);
+    }
+    liveSync.snap = takeSnap();
+    if (typeof st.version === 'number') liveSync.lastVersion = st.version;
+    updateCakeVisuals();
+    updateCoinBankVisual();
+    const pb = document.getElementById('btn-pause');
+    if (pb) pb.textContent = isPaused ? 'Wznów' : 'Pauza';
+    if (configPanel.classList.contains('open') && document.activeElement?.tagName !== 'INPUT') {
+      syncCurrentTimeInputs();
+    }
+  }
+
+  function handleRemoteEvents(events) {
+    if (!Array.isArray(events)) return;
+    for (const ev of events) {
+      if (!ev || !ev.id || ev.id <= liveSync.lastEventId) continue;
+      liveSync.lastEventId = ev.id;
+      if (ev.originId === instanceId) continue;
+      playGiftAnimation(ev.giftName, ev.sender, ev.coins, ev.count, ev.addedSeconds);
+    }
+  }
+
+  async function reloadConfigFromServer() {
+    try {
+      const resp = await fetch('/api/config', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data || typeof data !== 'object' || data.error) return;
+      applyingRemote = true;
+      config = Object.assign(createDefaultConfig(), data);
+      applyAppearance();
+      renderDebugHud();
+      if (configPanel.classList.contains('open') && !configPanel.contains(document.activeElement)) {
+        syncAllConfigInputs();
+      }
+    } catch (_) {
+    } finally {
+      applyingRemote = false;
+    }
+  }
+
+  function applyRemoteRadio(rs) {
+    if (!rs || !rs.rev || rs.rev === liveSync.radioRev) return;
+    liveSync.radioRev = rs.rev;
+    if (rs.originId === instanceId) return;
+    const r = ensureRadioConfig();
+    applyingRemote = true;
+    try {
+      if (typeof rs.volume === 'number') r.volume = rs.volume;
+      r.muted = !!rs.muted;
+      if (rs.station) r.currentStation = rs.station;
+      remoteRadioPlaying = !!rs.playing;
+
+      // In overlay mode (?overlay=1), do NOT play a duplicate audio stream — audio plays from
+      // the browser control panel straight to system speakers (captured by TikTok LIVE Studio / OBS),
+      // avoiding echo and browser autoplay blocks. Only sync the on-screen station badge!
+      if (isOverlayMode) {
+        updateRadioOnScreenPill();
+        return;
+      }
+
+      if (rs.playing && rs.station && rs.station.url) {
+        if (radioAudio.paused || radioAudio.getAttribute('src') !== rs.station.url) {
+          playRadioStation(rs.station, false);
+        }
+      } else if (!rs.playing) {
+        if (!radioAudio.paused || radioAudio.getAttribute('src')) stopRadio();
+      }
+      radioAudio.volume = r.muted ? 0 : Math.max(0, Math.min(1, (Number(r.volume) || 0) / 100));
+      if (configPanel.classList.contains('open')) syncRadioUi();
+    } finally {
+      applyingRemote = false;
+    }
+  }
+
+  function pushRadioState(playing) {
+    if (!liveSync.enabled || applyingRemote) return;
+    const r = ensureRadioConfig();
+    radioIntendedPlaying = !!playing;
+    liveSync.radioRev = Date.now();
+    postLiveState({
+      radio: {
+        playing: !!playing,
+        station: r.currentStation || null,
+        volume: Number(r.volume) || 0,
+        muted: !!r.muted,
+        rev: liveSync.radioRev,
+        originId: instanceId
+      }
+    });
+  }
+
+  function updatePanelAudioRouting() {
+    // Radio plays directly through the browser to system speakers (captured by TikTok LIVE Studio
+    // Desktop Audio) — never mute the control panel or show false "missing source" warnings.
+    radioAudio.muted = false;
+    const hint = document.getElementById('radio-route-hint');
+    if (hint) {
+      hint.style.display = 'none';
+      hint.innerHTML = '';
+    }
+  }
+
+  async function pollLiveState() {
+    if (!liveSync.enabled || liveSync.pollBusy) return;
+    liveSync.pollBusy = true;
+    try {
+      const resp = await fetch('/api/state' + (isOverlayMode ? '?role=overlay' : ''), { cache: 'no-store' });
+      if (!resp.ok) return;
+      const st = await resp.json();
+
+      if (typeof st.version === 'number' && st.version < liveSync.lastVersion) {
+        // Server was restarted: re-publish this view's state instead of resetting to zero
+        liveSync.lastEventId = 0;
+        liveSync.lastVersion = -1;
+        pushTimeState();
+        if (!isOverlayMode && radioIntendedPlaying) pushRadioState(true);
+        return;
+      }
+
+      if (st.version !== liveSync.lastVersion) {
+        adoptServerState(st);
+      } else if (!isPaused && Math.abs((Number(st.effectiveSeconds) || 0) - currentSeconds) >= 2) {
+        adoptServerState(st);
+      }
+
+      handleRemoteEvents(st.events);
+
+      if (typeof st.configVersion === 'number') {
+        if (liveSync.knownConfigVersion < 0) {
+          liveSync.knownConfigVersion = st.configVersion;
+        } else if (st.configVersion !== liveSync.knownConfigVersion) {
+          liveSync.knownConfigVersion = st.configVersion;
+          if (Date.now() - lastLocalConfigSaveAt > 3000) reloadConfigFromServer();
+        }
+      }
+
+      liveSync.overlayConnected = !!st.overlayConnected;
+      applyRemoteRadio(st.radio);
+      updatePanelAudioRouting();
+    } catch (_) {
+    } finally {
+      liveSync.pollBusy = false;
+    }
+  }
+
+  async function initLiveSync() {
+    if (window.location.protocol === 'file:') return null;
+    try {
+      const resp = await fetch('/api/state' + (isOverlayMode ? '?role=overlay' : ''), { cache: 'no-store' });
+      if (!resp.ok) return null;
+      const st = await resp.json();
+      if (!st || typeof st.version !== 'number') return null;
+      liveSync.enabled = true;
+      // Don't replay old gift animations that happened before this view was opened
+      (st.events || []).forEach((ev) => { if (ev && ev.id > liveSync.lastEventId) liveSync.lastEventId = ev.id; });
+      liveSync.knownConfigVersion = typeof st.configVersion === 'number' ? st.configVersion : -1;
+      liveSync.overlayConnected = !!st.overlayConnected;
+      if (st.radio && st.radio.rev) liveSync.radioRev = 0; // apply current radio state once
+      setInterval(pollLiveState, 900);
+      return st;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ==================== SMOOTH COUNTDOWN + LOCAL CHANGE DETECTION ====================
+  setInterval(() => {
+    // 1. Any local change (buttons, keys, menu) is detected here and broadcast to other views
+    if (liveSync.snap) {
+      const s = liveSync.snap;
+      if (s.c !== currentSeconds || s.m !== maxSeconds || s.p !== isPaused || s.h !== hasStartedClock || s.b !== bankedCoins) {
+        rebaseTime();
+        liveSync.snap = takeSnap();
+        pushTimeState();
+      }
+    }
+
+    // 2. Smooth countdown computed from a time base (no drift between views)
+    if (!isPaused && timeBaseSeconds > 0) {
+      const s = Math.max(0, timeBaseSeconds - Math.floor((Date.now() - timeBaseAt) / 1000));
+      if (s !== currentSeconds) {
+        currentSeconds = s;
+        if (liveSync.snap) liveSync.snap.c = s;
+        updateCakeVisuals();
+        if (configPanel.classList.contains('open') && document.activeElement?.tagName !== 'INPUT') {
+          syncCurrentTimeInputs();
+        }
+      }
+    }
+  }, 200);
+
+  // ==================== TIKFINITY WEBSOCKET ====================
+  function setWsStatus(state, label) {
+    wsStatusEl.className = 'ws-badge ' + state;
+    wsStatusEl.textContent = label;
+  }
+
+  function connectTikFinity() {
+    clearTimeout(wsReconnectTimer);
+    if (ws) {
+      try { ws.onclose = null; ws.close(); } catch (_) {}
+      ws = null;
+    }
+    const url = (config.wsUrl || 'ws://localhost:21213/').trim();
+    if (!url) {
+      setWsStatus('', 'Wyłączono');
+      return;
+    }
+    setWsStatus('connecting', 'Łączenie...');
+    try {
+      ws = new WebSocket(url);
+      ws.onopen = () => setWsStatus('connected', 'TikFinity połączone');
+      ws.onmessage = (event) => {
+        try {
+          const packet = JSON.parse(event.data);
+          if (packet.event === 'gift' && packet.data) {
+            const d = packet.data;
+            const giftName = d.giftName || d.gift_name || 'Prezent';
+            const user = d.nickname || d.uniqueId || '';
+            const repeatCount = Number(d.repeatCount || d.repeat_count || 1);
+            const rawCoins = Number(d.diamondCount || d.diamond_count || d.coins || 0);
+            const isStreak = d.giftType === 1;
+            const isEnd = Boolean(d.repeatEnd || d.repeat_end);
+
+            if (!config.waitRepeatEnd || !isStreak || isEnd) {
+              // Stable key so the same TikTok gift received by several open views is counted only once
+              const dedupeKey = d.msgId
+                ? 'msg_' + d.msgId
+                : ['g', d.uniqueId || user, giftName, repeatCount, d.groupId || '', d.createTime || d.timestamp || Math.floor(Date.now() / 3000)].join('|');
+              triggerGiftReaction(giftName, user, rawCoins > 0 ? rawCoins : null, repeatCount, dedupeKey);
+            }
+          }
+        } catch (_) {}
+      };
+      ws.onerror = () => setWsStatus('', 'Rozłączono');
+      ws.onclose = () => {
+        setWsStatus('', 'Rozłączono');
+        wsReconnectTimer = setTimeout(connectTikFinity, 5000);
+      };
+    } catch (_) {
+      setWsStatus('', 'Błędny adres');
+    }
+  }
+
+  // ==================== CONFIG MENU OPEN / CLOSE & SETUP SCREEN FLOW ====================
+  let selectedPreviewBg = 'none';
+  const startClockBtn = document.getElementById('btn-start-clock');
+
+  function applyPreviewBackdrop() {
+    document.body.classList.remove('preview-dark-checker', 'preview-light-checker', 'preview-stream-dark');
+    if (configPanel.classList.contains('open') && selectedPreviewBg !== 'none') {
+      document.body.classList.add('preview-' + selectedPreviewBg);
+    }
+  }
+
+  function openConfig() {
+    syncAllConfigInputs();
+    configPanel.classList.add('open');
+    document.body.classList.add('config-open');
+    startClockBtn.innerHTML = hasStartedClock ? '&#9654; Wróć do zegara streama' : '&#9654; Uruchom zegar streama';
+    applyPreviewBackdrop();
+  }
+
+  function closeConfig(startTimer) {
+    configPanel.classList.remove('open');
+    document.body.classList.remove('config-open');
+    document.body.classList.remove('preview-dark-checker', 'preview-light-checker', 'preview-stream-dark');
+    if (startTimer || !hasStartedClock) {
+      hasStartedClock = true;
+      isPaused = false;
+      document.getElementById('btn-pause').textContent = 'Pauza';
+      // Ensure one-shot excited classes from menu testing never leave idle arm/chew animations stuck
+      clearTimeout(raccoonAnimTimer);
+      clearTimeout(pawAnimTimer);
+      raccoonWrap.classList.remove('excited-bounce');
+      pawWrap.classList.remove('paw-fast');
+      updateCakeVisuals();
+      if (config.radio && config.radio.autoPlayOnStart && config.radio.currentStation && radioAudio.paused) {
+        playRadioStation(config.radio.currentStation, false);
+      }
+    }
+    renderDebugHud();
+  }
+
+  // Also restore infinite idle animations immediately when excited animations finish
+  raccoonWrap.addEventListener('animationend', (e) => {
+    if (e.animationName === 'excitedJump') raccoonWrap.classList.remove('excited-bounce');
+  });
+  pawWrap.addEventListener('animationend', (e) => {
+    if (e.animationName === 'pawReach' && pawWrap.classList.contains('paw-fast')) {
+      pawWrap.classList.remove('paw-fast');
+    }
+  });
+
+  configTrigger.addEventListener('click', openConfig);
+  document.getElementById('cfg-close-btn').addEventListener('click', () => closeConfig(true));
+  startClockBtn.addEventListener('click', () => closeConfig(true));
+
+  // Tabs switching
+  document.querySelectorAll('.cfg-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cfg-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ==================== SYNC UI <-> CONFIG ====================
+  function syncCurrentTimeInputs() {
+    const c = splitHMS(currentSeconds);
+    document.getElementById('inp-cur-h').value = c.h;
+    document.getElementById('inp-cur-m').value = c.m;
+    document.getElementById('inp-cur-s').value = c.s;
+  }
+
+  function updateCoinPreviews() {
+    const chipsEl = document.getElementById('coin-preview-chips');
+    const samples = [1, 5, 10, 30, 100, 1000];
+    chipsEl.innerHTML = samples.map((c) => {
+      const s = computeSecondsForCoins(c, false);
+      return `<span class="preview-chip">${c} mon. &rarr; +${formatDurationShort(s)}</span>`;
+    }).join('');
+
+    const hintEl = document.getElementById('coin-mode-hint');
+    const isBank = config.coinMode === 'bank';
+    hintEl.textContent = isBank
+      ? `Zbiera przychodzące monety do osiągnięcia ${config.coinsPerStep} monet, po czym dodaje ${formatDurationShort(config.secondsPerStep)} i zachowuje resztę.`
+      : `Dodaje czas proporcjonalnie (${(config.secondsPerStep / Math.max(1, config.coinsPerStep)).toFixed(2).replace(/\.00$/, '')}s za 1 monetę, zaokrąglone do pełnych sekund).`;
+
+    document.getElementById('bank-status-wrap').style.display = isBank ? 'block' : 'none';
+    document.getElementById('chk-show-bank-wrap').style.display = isBank ? 'flex' : 'none';
+    updateCoinBankVisual();
+
+    // Update coin badges inside present cards
+    document.querySelectorAll('[data-present-coin-badge]').forEach((el) => {
+      const coins = Math.max(1, Number(el.dataset.coins) || 1);
+      const sec = computeSecondsForCoins(coins, false);
+      el.textContent = `${coins} mon. → +${formatDurationShort(sec)}`;
+    });
+  }
+
+  function syncAllConfigInputs() {
+    syncCurrentTimeInputs();
+    const init = splitHMS(config.initialSeconds);
+    document.getElementById('inp-init-h').value = init.h;
+    document.getElementById('inp-init-m').value = init.m;
+    document.getElementById('inp-init-s').value = init.s;
+    document.getElementById('btn-pause').textContent = isPaused ? 'Wznów' : 'Pauza';
+    document.getElementById('chk-allow-exceed').checked = !!config.allowExceedMax;
+
+    document.getElementById('inp-status-label').value = config.statusLabel;
+    document.getElementById('chk-show-status').checked = !!config.showStatusLabel;
+    document.getElementById('inp-end-text').value = config.endText;
+    document.getElementById('inp-subtitle').value = config.subtitle || '';
+    document.getElementById('inp-ty-template').value = config.thankYouTemplate;
+    document.getElementById('chk-show-ty-text').checked = !!config.showThankYouText;
+    document.getElementById('chk-show-float-alert').checked = !!config.showFloatingAlert;
+
+    document.getElementById('sel-theme').value = config.theme || 'pink';
+    document.getElementById('inp-custom-color').value = config.customColor || '#ff477e';
+    document.getElementById('custom-color-wrap').style.display = config.theme === 'custom' ? 'block' : 'none';
+    document.getElementById('inp-scale').value = config.widgetScale || 100;
+    document.getElementById('lbl-scale').textContent = (config.widgetScale || 100) + '%';
+    document.getElementById('sel-preview-bg').value = selectedPreviewBg;
+    document.getElementById('chk-autostart').checked = !!config.autoStartOnSavedConfig;
+    document.getElementById('chk-debug-mode').checked = !!config.debugMode;
+    const obsUrlEl = document.getElementById('inp-obs-url');
+    if (obsUrlEl) {
+      if (window.location.protocol !== 'file:') {
+        obsUrlEl.value = window.location.origin + '/overlay.html';
+      } else {
+        obsUrlEl.value = window.location.href.split('?')[0] + '?overlay=1';
+      }
+    }
+    updateStorageStatusLabel();
+
+    // Coins
+    document.getElementById('inp-sec-per-step').value = config.secondsPerStep;
+    document.getElementById('inp-coins-per-step').value = config.coinsPerStep;
+    document.getElementById('sel-coin-mode').value = config.coinMode || 'proportional';
+    document.getElementById('inp-max-add').value = config.maxAddPerGift || 0;
+    document.getElementById('chk-show-bank').checked = !!config.showCoinBank;
+
+    // Presents global
+    document.getElementById('sel-ty-pos').value = config.tyPosition || 'top';
+    document.getElementById('sel-ty-motion').value = config.tyMotion || 'slide-right';
+    document.getElementById('inp-ty-duration').value = config.tyDurationSec || 3;
+    document.getElementById('lbl-ty-duration').textContent = Number(config.tyDurationSec || 3).toFixed(1) + 's';
+    document.getElementById('inp-ty-size').value = config.tySizePx || 145;
+    document.getElementById('lbl-ty-size').textContent = (config.tySizePx || 145) + 'px';
+    document.getElementById('chk-auto-strip-bg').checked = !!config.autoStripBg;
+    document.getElementById('inp-bg-tolerance').value = config.bgTolerance || 34;
+    document.getElementById('lbl-bg-tolerance').textContent = config.bgTolerance || 34;
+
+    // TikFinity
+    document.getElementById('inp-ws-url').value = config.wsUrl || 'ws://localhost:21213/';
+    document.getElementById('chk-wait-repeat-end').checked = !!config.waitRepeatEnd;
+
+    // Radio
+    syncRadioUi();
+
+    renderPresentsList();
+    updateCoinPreviews();
+    renderGiftLog();
+    renderDebugHud();
+  }
+
+  // ==================== PRESENTS LIST UI ====================
+  function renderPresentsList() {
+    const container = document.getElementById('presents-list');
+    container.innerHTML = '';
+
+    config.presents.forEach((p, idx) => {
+      const card = document.createElement('div');
+      card.className = 'present-card';
+
+      const previewSec = computeSecondsForCoins(p.coins || 1, false);
+      const isDefault = !!p.isDefault;
+
+      card.innerHTML = `
+        <div class="present-top">
+          <div class="thumb-checker">
+            ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">` : '<span style="font-size:10px;color:#9ca3af;">Brak</span>'}
+          </div>
+          <div class="present-fields">
+            <div class="row">
+              <input type="text" class="p-name" value="${escapeHtml(p.name)}" placeholder="Nazwa prezentu" ${isDefault ? 'readonly style="opacity:0.75;"' : ''}>
+              <input type="number" class="p-coins" min="1" value="${p.coins || 1}" title="Wartość w monetach (do testów i jako zapasowa)" style="flex:0.42;">
+            </div>
+            ${!isDefault ? `
+              <input type="text" class="p-aliases" value="${escapeHtml(p.aliases || '')}" placeholder="Nazwy prezentu na TikTok (oddzielone przecinkiem)">
+            ` : '<div class="field-hint" style="margin:0;">Używany, gdy otrzymany prezent nie pasuje do żadnego z powyższych.</div>'}
+            <div class="row">
+              <input type="text" class="p-custom-text" value="${escapeHtml(p.customText || '')}" placeholder="Własny tekst podziękowania (opcjonalnie)">
+              <select class="p-motion" style="flex:0.65;" title="Animacja">
+                <option value="inherit">Domyślna animacja</option>
+                <option value="slide-right">Wjazd z prawej</option>
+                <option value="slide-left">Wjazd z lewej</option>
+                <option value="pop-bottom">Z dołu</option>
+                <option value="drop-top">Z góry</option>
+                <option value="zoom-bounce">Powiększenie</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="present-actions">
+          <span class="coin-calc-badge" data-present-coin-badge="1" data-coins="${p.coins || 1}">${p.coins || 1} mon. &rarr; +${formatDurationShort(previewSec)}</span>
+          <label class="btn btn-sm" style="margin:0;">
+            Wgraj obrazek
+            <input type="file" class="p-file" accept="image/*" style="display:none;">
+          </label>
+          <button type="button" class="btn btn-sm p-strip" title="Usuń tło ze zdjęcia (AI) lub z obrazka z jednolitym tłem">Usuń tło (AI)</button>
+          ${p.originalImage ? '<button type="button" class="btn btn-sm p-orig" title="Przywróć oryginalny wgrany obrazek">Oryginał</button>' : ''}
+          <button type="button" class="btn btn-sm btn-success p-test">Testuj</button>
+          ${!isDefault ? '<button type="button" class="btn btn-sm btn-danger p-del" style="margin-left:auto;">Usuń</button>' : ''}
+        </div>
+      `;
+
+      const motionSel = card.querySelector('.p-motion');
+      motionSel.value = p.motion || 'inherit';
+
+      // Wire inputs
+      card.querySelector('.p-name').addEventListener('input', (e) => {
+        p.name = e.target.value;
+        renderDebugHud();
+        scheduleSave();
+      });
+
+      card.querySelector('.p-coins').addEventListener('input', (e) => {
+        p.coins = Math.max(1, parseInt(e.target.value, 10) || 1);
+        const badge = card.querySelector('[data-present-coin-badge]');
+        badge.dataset.coins = p.coins;
+        badge.textContent = `${p.coins} mon. → +${formatDurationShort(computeSecondsForCoins(p.coins, false))}`;
+        scheduleSave();
+      });
+
+      const aliasInp = card.querySelector('.p-aliases');
+      if (aliasInp) {
+        aliasInp.addEventListener('input', (e) => {
+          p.aliases = e.target.value;
+          scheduleSave();
+        });
+      }
+
+      card.querySelector('.p-custom-text').addEventListener('input', (e) => {
+        p.customText = e.target.value;
+        scheduleSave();
+      });
+
+      motionSel.addEventListener('change', (e) => {
+        p.motion = e.target.value;
+        scheduleSave();
+      });
+
+      // Image upload with automatic transparent background removal (solid fast-path + AI for real photos)
+      const stripBtn = card.querySelector('.p-strip');
+
+      card.querySelector('.p-file').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const rawUrl = reader.result;
+          p.originalImage = rawUrl;
+          // Immediately show crisp preview while AI processes if needed
+          p.image = rawUrl;
+          const imgThumb = card.querySelector('.thumb-checker img');
+          if (imgThumb) imgThumb.src = rawUrl;
+
+          if (config.autoStripBg) {
+            stripBtn.disabled = true;
+            stripBtn.textContent = 'Usuwanie tła...';
+          }
+          const processed = await processImageDataUrl(
+            rawUrl,
+            !!config.autoStripBg,
+            config.bgTolerance,
+            (pct) => { stripBtn.textContent = `AI: ${pct}%`; },
+            false
+          );
+          p.image = processed.dataUrl;
+          p.stripBg = processed.stripped;
+          renderPresentsList();
+          scheduleSave();
+          if (processed.aiFailed) {
+            alert('Nie udało się załadować modelu AI do usuwania tła (wymagany dostęp do internetu przy pierwszym użyciu). Zachowano oryginalny obrazek w pełnej jakości.');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Manual Strip BG (AI) button — works on both photos and solid backgrounds
+      stripBtn.addEventListener('click', async () => {
+        const src = p.originalImage || p.image;
+        if (!src || src.startsWith('data:image/svg+xml')) return;
+        stripBtn.disabled = true;
+        stripBtn.textContent = 'AI: 0%';
+        const processed = await processImageDataUrl(
+          src,
+          true,
+          config.bgTolerance,
+          (pct) => { stripBtn.textContent = `AI: ${pct}%`; },
+          true
+        );
+        p.image = processed.dataUrl;
+        p.stripBg = processed.stripped;
+        renderPresentsList();
+        scheduleSave();
+        if (processed.aiFailed) {
+          alert('Nie udało się uruchomić usuwania tła AI (sprawdź połączenie z internetem).');
+        }
+      });
+
+      const origBtn = card.querySelector('.p-orig');
+      if (origBtn) {
+        origBtn.addEventListener('click', () => {
+          if (!p.originalImage) return;
+          p.image = p.originalImage;
+          p.stripBg = false;
+          renderPresentsList();
+          scheduleSave();
+        });
+      }
+
+      // Test present live
+      card.querySelector('.p-test').addEventListener('click', () => {
+        const testGift = isDefault ? 'Tajemniczy prezent' : (p.name || 'Prezent');
+        triggerGiftReaction(testGift, 'SuperFan', p.coins || 1, 1);
+      });
+
+      const delBtn = card.querySelector('.p-del');
+      if (delBtn) {
+        delBtn.addEventListener('click', () => {
+          config.presents.splice(idx, 1);
+          renderPresentsList();
+          renderDebugHud();
+          scheduleSave();
+        });
+      }
+
+      container.appendChild(card);
+    });
+  }
+
+  // ==================== BIND CONFIG EVENT LISTENERS ====================
+  // Copy OBS Browser Source URL button
+  document.getElementById('btn-copy-obs-url').addEventListener('click', async () => {
+    const inp = document.getElementById('inp-obs-url');
+    const btn = document.getElementById('btn-copy-obs-url');
+    try {
+      await navigator.clipboard.writeText(inp.value);
+    } catch (_) {
+      inp.select();
+      document.execCommand('copy');
+    }
+    const old = btn.textContent;
+    btn.textContent = '✓ Skopiowano!';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+  });
+
+  // Live timer buttons
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    isPaused = !isPaused;
+    document.getElementById('btn-pause').textContent = isPaused ? 'Wznów' : 'Pauza';
+    updateCakeVisuals();
+  });
+
+  document.getElementById('btn-reset-timer').addEventListener('click', () => {
+    maxSeconds = config.initialSeconds;
+    currentSeconds = config.initialSeconds;
+    updateCakeVisuals();
+    syncCurrentTimeInputs();
+  });
+
+  document.querySelectorAll('[data-adjust]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const delta = parseInt(btn.dataset.adjust, 10) || 0;
+      currentSeconds = Math.max(0, currentSeconds + delta);
+      if (currentSeconds > maxSeconds) maxSeconds = currentSeconds;
+      updateCakeVisuals();
+      syncCurrentTimeInputs();
+    });
+  });
+
+  document.getElementById('btn-apply-cur-time').addEventListener('click', () => {
+    const h = Math.max(0, parseInt(document.getElementById('inp-cur-h').value, 10) || 0);
+    const m = Math.max(0, parseInt(document.getElementById('inp-cur-m').value, 10) || 0);
+    const s = Math.max(0, parseInt(document.getElementById('inp-cur-s').value, 10) || 0);
+    currentSeconds = h * 3600 + m * 60 + s;
+    if (currentSeconds > maxSeconds) maxSeconds = currentSeconds;
+    updateCakeVisuals();
+    syncCurrentTimeInputs();
+  });
+
+  document.getElementById('btn-apply-init-time').addEventListener('click', () => {
+    const h = Math.max(0, parseInt(document.getElementById('inp-init-h').value, 10) || 0);
+    const m = Math.max(0, parseInt(document.getElementById('inp-init-m').value, 10) || 0);
+    const s = Math.max(0, parseInt(document.getElementById('inp-init-s').value, 10) || 0);
+    const total = Math.max(1, h * 3600 + m * 60 + s);
+    config.initialSeconds = total;
+    maxSeconds = total;
+    currentSeconds = total;
+    updateCakeVisuals();
+    syncCurrentTimeInputs();
+    scheduleSave();
+  });
+
+  document.getElementById('chk-allow-exceed').addEventListener('change', (e) => {
+    config.allowExceedMax = e.target.checked;
+    scheduleSave();
+  });
+
+  // Text settings
+  document.getElementById('inp-status-label').addEventListener('input', (e) => {
+    config.statusLabel = e.target.value;
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('chk-show-status').addEventListener('change', (e) => {
+    config.showStatusLabel = e.target.checked;
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('inp-end-text').addEventListener('input', (e) => {
+    config.endText = e.target.value;
+    updateCakeVisuals();
+    scheduleSave();
+  });
+  document.getElementById('inp-subtitle').addEventListener('input', (e) => {
+    config.subtitle = e.target.value;
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('inp-ty-template').addEventListener('input', (e) => {
+    config.thankYouTemplate = e.target.value;
+    scheduleSave();
+  });
+  document.getElementById('chk-show-ty-text').addEventListener('change', (e) => {
+    config.showThankYouText = e.target.checked;
+    scheduleSave();
+  });
+  document.getElementById('chk-show-float-alert').addEventListener('change', (e) => {
+    config.showFloatingAlert = e.target.checked;
+    scheduleSave();
+  });
+
+  // Appearance
+  document.getElementById('sel-theme').addEventListener('change', (e) => {
+    config.theme = e.target.value;
+    document.getElementById('custom-color-wrap').style.display = config.theme === 'custom' ? 'block' : 'none';
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('inp-custom-color').addEventListener('input', (e) => {
+    config.customColor = e.target.value;
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('inp-scale').addEventListener('input', (e) => {
+    config.widgetScale = parseInt(e.target.value, 10) || 100;
+    document.getElementById('lbl-scale').textContent = config.widgetScale + '%';
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('sel-preview-bg').addEventListener('change', (e) => {
+    selectedPreviewBg = e.target.value;
+    applyPreviewBackdrop();
+  });
+  document.getElementById('chk-autostart').addEventListener('change', (e) => {
+    config.autoStartOnSavedConfig = e.target.checked;
+    scheduleSave();
+  });
+  document.getElementById('chk-debug-mode').addEventListener('change', (e) => {
+    config.debugMode = e.target.checked;
+    renderDebugHud();
+    scheduleSave();
+  });
+
+  // Coin rules
+  document.getElementById('inp-sec-per-step').addEventListener('input', (e) => {
+    config.secondsPerStep = Math.max(1, parseInt(e.target.value, 10) || 1);
+    updateCoinPreviews();
+    scheduleSave();
+  });
+  document.getElementById('inp-coins-per-step').addEventListener('input', (e) => {
+    config.coinsPerStep = Math.max(1, parseInt(e.target.value, 10) || 1);
+    updateCoinPreviews();
+    scheduleSave();
+  });
+  document.getElementById('sel-coin-mode').addEventListener('change', (e) => {
+    config.coinMode = e.target.value;
+    updateCoinPreviews();
+    scheduleSave();
+  });
+  document.getElementById('inp-max-add').addEventListener('input', (e) => {
+    config.maxAddPerGift = Math.max(0, parseInt(e.target.value, 10) || 0);
+    updateCoinPreviews();
+    scheduleSave();
+  });
+  document.getElementById('chk-show-bank').addEventListener('change', (e) => {
+    config.showCoinBank = e.target.checked;
+    updateCoinBankVisual();
+    scheduleSave();
+  });
+  document.getElementById('btn-reset-bank').addEventListener('click', () => {
+    bankedCoins = 0;
+    updateCoinBankVisual();
+  });
+  document.getElementById('btn-test-coin-gift').addEventListener('click', () => {
+    const gift = document.getElementById('inp-test-gift-name').value.trim() || 'Prezent';
+    const coins = Math.max(1, parseInt(document.getElementById('inp-test-coins').value, 10) || 1);
+    const user = document.getElementById('inp-test-user').value.trim() || 'Widz';
+    triggerGiftReaction(gift, user, coins, 1);
+  });
+
+  // Presents global settings
+  document.getElementById('sel-ty-pos').addEventListener('change', (e) => {
+    config.tyPosition = e.target.value;
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('sel-ty-motion').addEventListener('change', (e) => {
+    config.tyMotion = e.target.value;
+    scheduleSave();
+  });
+  document.getElementById('inp-ty-duration').addEventListener('input', (e) => {
+    config.tyDurationSec = parseFloat(e.target.value) || 3;
+    document.getElementById('lbl-ty-duration').textContent = config.tyDurationSec.toFixed(1) + 's';
+    scheduleSave();
+  });
+  document.getElementById('inp-ty-size').addEventListener('input', (e) => {
+    config.tySizePx = parseInt(e.target.value, 10) || 145;
+    document.getElementById('lbl-ty-size').textContent = config.tySizePx + 'px';
+    applyAppearance();
+    scheduleSave();
+  });
+  document.getElementById('chk-auto-strip-bg').addEventListener('change', (e) => {
+    config.autoStripBg = e.target.checked;
+    scheduleSave();
+  });
+  document.getElementById('inp-bg-tolerance').addEventListener('input', (e) => {
+    config.bgTolerance = parseInt(e.target.value, 10) || 34;
+    document.getElementById('lbl-bg-tolerance').textContent = config.bgTolerance;
+    scheduleSave();
+  });
+
+  document.getElementById('btn-add-present').addEventListener('click', () => {
+    const newPresent = {
+      id: 'p_' + Date.now(),
+      name: 'Nowy prezent',
+      aliases: 'nowy prezent',
+      coins: 10,
+      image: DEFAULT_STICKERS.default,
+      originalImage: '',
+      stripBg: false,
+      customText: '',
+      motion: 'inherit',
+      isDefault: false
+    };
+    // Insert right before the default fallback entry
+    const defIdx = config.presents.findIndex((x) => x.isDefault);
+    if (defIdx >= 0) {
+      config.presents.splice(defIdx, 0, newPresent);
+    } else {
+      config.presents.push(newPresent);
+    }
+    renderPresentsList();
+    renderDebugHud();
+    scheduleSave();
+  });
+
+  // TikFinity & backup
+  document.getElementById('inp-ws-url').addEventListener('change', (e) => {
+    config.wsUrl = e.target.value.trim();
+    scheduleSave();
+  });
+  document.getElementById('btn-reconnect-ws').addEventListener('click', () => {
+    config.wsUrl = document.getElementById('inp-ws-url').value.trim();
+    scheduleSave();
+    connectTikFinity();
+  });
+  document.getElementById('chk-wait-repeat-end').addEventListener('change', (e) => {
+    config.waitRepeatEnd = e.target.checked;
+    scheduleSave();
+  });
+
+  document.getElementById('btn-save-json-now').addEventListener('click', async () => {
+    const savedDisk = await saveToServerConfigJson();
+    if (savedDisk) {
+      await persistConfigNow();
+    } else {
+      // Fallback: download config.json directly so user can drop it into the folder
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'config.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+  });
+
+  document.getElementById('btn-export-cfg').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'config.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  document.getElementById('btn-import-cfg').addEventListener('click', () => {
+    document.getElementById('inp-import-file').click();
+  });
+
+  document.getElementById('inp-import-file').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        config = Object.assign(createDefaultConfig(), parsed);
+        maxSeconds = config.initialSeconds;
+        currentSeconds = config.initialSeconds;
+        applyAppearance();
+        syncAllConfigInputs();
+        connectTikFinity();
+        scheduleSave();
+      } catch (err) {
+        alert('Nie udało się zaimportować konfiguracji JSON: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('btn-reset-all').addEventListener('click', () => {
+    if (!confirm('Przywrócić wszystkie ustawienia zegara, przelicznik monet i prezenty do domyślnych?')) return;
+    config = createDefaultConfig();
+    maxSeconds = config.initialSeconds;
+    currentSeconds = config.initialSeconds;
+    bankedCoins = 0;
+    applyAppearance();
+    syncAllConfigInputs();
+    connectTikFinity();
+    scheduleSave();
+  });
+
+  // ==================== INTERNET RADIO CLIENT + AI SUGGESTIONS ====================
+  const CURATED_STATIONS = [
+    {
+      id: 'rf_chillsky',
+      name: 'Chillsky — Lo-Fi & Chillhop Beats',
+      url: 'https://lfhh.radioca.st/stream',
+      tags: ['lofi', 'chillhop', 'chill', 'beats', 'instrumental', 'study', 'relax', 'spokojny'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Stream-Safe / Lo-Fi Beats',
+      descPl: 'Spokojne instrumentalne bity lo-fi bez wokalu — idealne tło do rozmów z widzami.'
+    },
+    {
+      id: 'rf_nightride',
+      name: 'Nightride FM — Synthwave & Retrowave',
+      url: 'https://stream.nightride.fm/nightride.mp3',
+      tags: ['synthwave', 'retrowave', 'gaming', 'cyberpunk', 'electronic', '80s', 'retro', 'energia'],
+      bitrate: 320,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Stream-Friendly',
+      descPl: 'Klimatyczny synthwave i elektronika retro lat 80. — świetne do gier i nocnych transmisji.'
+    },
+    {
+      id: 'rf_chillsynth',
+      name: 'Nightride FM — ChillSynth (Spokojny Synth)',
+      url: 'https://stream.nightride.fm/chillsynth.mp3',
+      tags: ['chillsynth', 'synthwave', 'chill', 'ambient', 'nocny', 'relax', 'electronic', 'instrumental'],
+      bitrate: 320,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Stream-Friendly',
+      descPl: 'Łagodny, relaksujący synthwave na spokojne wieczorne live\'y.'
+    },
+    {
+      id: 'rf_groovesalad',
+      name: 'SomaFM — Groove Salad (Ambient / Chill)',
+      url: 'https://ice2.somafm.com/groovesalad-128-mp3',
+      tags: ['ambient', 'chillout', 'downtempo', 'electronic', 'relax', 'spokojny', 'nocny', 'instrumental'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Bez reklam',
+      descPl: 'Gładkie, klimatyczne brzmienia ambient i downtempo bez reklam.'
+    },
+    {
+      id: 'rf_dronezone',
+      name: 'SomaFM — Drone Zone (Głęboki Relaks / Kosmos)',
+      url: 'https://ice1.somafm.com/dronezone-128-mp3',
+      tags: ['ambient', 'space', 'kosmos', 'sleep', 'sen', 'meditation', 'instrumental', 'nocny', 'spokojny'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Bez reklam',
+      descPl: 'Bardzo spokojny, kosmiczny ambient bez perkusji i wokalu.'
+    },
+    {
+      id: 'rf_secretagent',
+      name: 'SomaFM — Secret Agent (Lounge / Jazz Retro)',
+      url: 'https://ice1.somafm.com/secretagent-128-mp3',
+      tags: ['lounge', 'jazz', 'retro', 'cafe', 'kawiarnia', 'chill', 'instrumental'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Bez reklam',
+      descPl: 'Stylowy klimat lounge i kawiarnianego jazzu w tle.'
+    },
+    {
+      id: 'rf_defcon',
+      name: 'SomaFM — DEF CON Radio (Elektronika / Gaming)',
+      url: 'https://ice1.somafm.com/defcon-128-mp3',
+      tags: ['electronic', 'techno', 'gaming', 'cyberpunk', 'energia', 'house', 'edm', 'instrumental'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Bez reklam',
+      descPl: 'Energiczna, nowoczesna elektronika idealna na dynamiczne streamy.'
+    },
+    {
+      id: 'rf_spacestation',
+      name: 'SomaFM — Space Station (Kosmiczna Elektronika)',
+      url: 'https://ice1.somafm.com/spacestation-128-mp3',
+      tags: ['ambient', 'electronic', 'space', 'kosmos', 'chill', 'nocny', 'instrumental'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Bez reklam',
+      descPl: 'Nowoczesna, nastrojowa elektronika kosmiczna.'
+    },
+    {
+      id: 'rf_classical_swiss',
+      name: 'Radio Swiss Classic (Klasyka / Pianino)',
+      url: 'https://stream.srg-ssr.ch/m/rsc_de/mp3_128',
+      tags: ['classical', 'klasyka', 'piano', 'pianino', 'orchestra', 'instrumental', 'study', 'spokojny'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Muzyka klasyczna / Bez reklam',
+      descPl: 'Spokojna muzyka klasyczna, fortepian i orkiestra bez reklam.'
+    },
+    {
+      id: 'rf_swiss_jazz',
+      name: 'Radio Swiss Jazz (Jazz Kawiarniany / Swing)',
+      url: 'https://stream.srg-ssr.ch/m/rsj/mp3_128',
+      tags: ['jazz', 'cafe', 'kawiarnia', 'swing', 'blues', 'bossa', 'relax', 'spokojny'],
+      bitrate: 128,
+      royaltyFree: false,
+      licenseLabel: 'Radio standardowe (bez reklam)',
+      descPl: 'Ciepły jazz, swing i soul w kawiarnianym klimacie.'
+    },
+    {
+      id: 'rf_sovietwave',
+      name: 'WaveRadio — Nostalgic Synthwave',
+      url: 'https://station.waveradio.org/soviet.mp3',
+      tags: ['synthwave', 'ambient', 'retro', 'nocny', 'chill', 'electronic', 'instrumental'],
+      bitrate: 128,
+      royaltyFree: true,
+      licenseLabel: 'Indie / Stream-Friendly',
+      descPl: 'Nostalgiczny, senny synthwave i elektronika w tle.'
+    }
+  ];
+
+  // Bilingual Polish + English semantic intent dictionary
+  const INTENT_RULES = [
+    {
+      keys: ['lofi', 'lo-fi', 'lo fi', 'chillhop', 'gadani', 'rozmow', 'nauk', 'tlo', 'w tle', 'study', 'beats', 'bity'],
+      tags: ['lofi', 'chillhop', 'chill', 'beats'],
+      rbTags: ['lofi', 'chillhop'],
+      labelPl: 'Lo-Fi / spokojne bity do rozmów'
+    },
+    {
+      keys: ['spokojn', 'relaks', 'chill', 'wycisz', 'delikatn', 'lagodn', 'odpocz', 'calm', 'relax', 'soft'],
+      tags: ['chill', 'chillout', 'relax', 'ambient', 'spokojny'],
+      rbTags: ['chillout', 'chill'],
+      labelPl: 'spokojny chillout / relaks'
+    },
+    {
+      keys: ['noc', 'nocn', 'wieczor', 'sen', 'kosmos', 'ambient', 'atmosfer', 'deszcz', 'night', 'space', 'sleep'],
+      tags: ['ambient', 'nocny', 'space', 'kosmos', 'downtempo'],
+      rbTags: ['ambient', 'chillout'],
+      labelPl: 'nocny ambient / nastrojowy klimat'
+    },
+    {
+      keys: ['gry', 'gier', 'gaming', 'grani', 'synth', 'retro', '80', 'cyber', 'arcade', 'chiptune', '8bit', '8-bit'],
+      tags: ['synthwave', 'retrowave', 'gaming', 'cyberpunk', 'retro', '80s', 'chiptune'],
+      rbTags: ['synthwave', 'chiptune'],
+      labelPl: 'gaming / synthwave retro'
+    },
+    {
+      keys: ['jazz', 'kawiarn', 'kaw', 'bossa', 'swing', 'blues', 'lounge', 'saksofon', 'cafe'],
+      tags: ['jazz', 'lounge', 'cafe', 'kawiarnia', 'swing', 'bossa'],
+      rbTags: ['jazz', 'lounge'],
+      labelPl: 'jazz kawiarniany / lounge'
+    },
+    {
+      keys: ['klasycz', 'klasyk', 'pianin', 'fortepian', 'skrzypc', 'orkiestr', 'filmow', 'epick', 'piano', 'classic'],
+      tags: ['classical', 'klasyka', 'piano', 'pianino', 'instrumental'],
+      rbTags: ['classical', 'piano'],
+      labelPl: 'muzyka klasyczna / pianino'
+    },
+    {
+      keys: ['energ', 'elektron', 'techno', 'house', 'dance', 'edm', 'imprez', 'klub', 'szybk', 'trening', 'dnb', 'trance', 'dubstep', 'party'],
+      tags: ['electronic', 'techno', 'house', 'edm', 'energia', 'dance'],
+      rbTags: ['electronic', 'house', 'dance'],
+      labelPl: 'energetyczna elektronika / dance'
+    },
+    {
+      keys: ['pop', 'hit', 'przeboj', 'wesol', 'radosn', 'radio', 'mainstream', 'top'],
+      tags: ['pop', 'hits', 'dance', 'chill'],
+      rbTags: ['pop', 'hits'],
+      labelPl: 'pop / przeboje'
+    },
+    {
+      keys: ['rock', 'indie', 'gitar', 'metal', 'punk', 'alternatyw', 'akustycz', 'folk', 'acoustic'],
+      tags: ['rock', 'indie', 'acoustic', 'folk'],
+      rbTags: ['indie', 'rock', 'acoustic'],
+      labelPl: 'rock / indie / akustyczna'
+    },
+    {
+      keys: ['hiphop', 'hip-hop', 'hip hop', 'rap'],
+      tags: ['hiphop', 'beats', 'chillhop', 'lofi'],
+      rbTags: ['hiphop', 'lofi'],
+      labelPl: 'hip-hop / bity'
+    },
+    {
+      keys: ['bez wokal', 'instrument', 'sam podklad', 'bez slow', 'no vocal'],
+      tags: ['instrumental', 'lofi', 'ambient', 'classical'],
+      rbTags: ['instrumental', 'lofi'],
+      labelPl: 'bez wokalu (instrumentalna)'
+    }
+  ];
+
+  let radioSuggestions = [];
+  let radioAutoFallbackIndex = -1;
+  let radioLoadWatchdog = null;
+
+  function ensureRadioConfig() {
+    if (!config.radio || typeof config.radio !== 'object') {
+      config.radio = createDefaultConfig().radio;
+    }
+    if (!Array.isArray(config.radio.favorites)) {
+      config.radio.favorites = [];
+    }
+    return config.radio;
+  }
+
+  function normalizePolish(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ł/g, 'l');
+  }
+
+  function analyzeRadioPrompt(rawPrompt) {
+    const norm = normalizePolish(rawPrompt);
+    const matchedTags = new Set();
+    const rbTags = [];
+    const labelsPl = [];
+    let wantsPolish = /\b(polsk|pl|polski|polskie)\b/.test(norm);
+
+    for (const rule of INTENT_RULES) {
+      if (rule.keys.some((k) => norm.includes(k))) {
+        rule.tags.forEach((t) => matchedTags.add(t));
+        rule.rbTags.forEach((t) => { if (!rbTags.includes(t)) rbTags.push(t); });
+        labelsPl.push(rule.labelPl);
+      }
+    }
+
+    if (matchedTags.size === 0) {
+      // Fallback: use words from prompt + gentle stream-friendly defaults
+      const words = norm.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+      words.forEach((w) => matchedTags.add(w));
+      if (words.length > 0) {
+        rbTags.push(words[0]);
+        labelsPl.push(`własne wyszukiwanie („${rawPrompt.trim()}”)`);
+      } else {
+        ['lofi', 'chill', 'instrumental'].forEach((t) => matchedTags.add(t));
+        rbTags.push('lofi', 'chillout');
+        labelsPl.push('uniwersalne spokojne tło na stream');
+      }
+    }
+
+    return {
+      raw: rawPrompt.trim(),
+      norm,
+      tags: Array.from(matchedTags),
+      rbTags,
+      labelsPl,
+      wantsPolish
+    };
+  }
+
+  function isStationRoyaltyFree(st) {
+    const hay = normalizePolish((st.name || '') + ' ' + (st.tags || '') + ' ' + (st.homepage || ''));
+    return /(creative commons|royalty.?free|no.?copyright|dmca.?free|copyright.?free|ncs\b|streambeats|public domain|cc-by|cc0|pretzel|chillhop|somafm|nightride|lofi|chiptune)/.test(hay);
+  }
+
+  async function queryRadioBrowser(paramsList) {
+    const mirrors = [
+      'https://de1.api.radio-browser.info',
+      'https://fr1.api.radio-browser.info',
+      'https://at1.api.radio-browser.info'
+    ];
+    for (const base of mirrors) {
+      try {
+        const requests = paramsList.map((qs) =>
+          fetch(`${base}/json/stations/search?${qs}&hidebroken=true&is_https=true&order=votes&reverse=true`, {
+            method: 'GET',
+            cache: 'no-store'
+          }).then((r) => (r.ok ? r.json() : []))
+        );
+        const results = await Promise.all(requests);
+        const merged = [];
+        const seen = new Set();
+        for (const list of results) {
+          if (!Array.isArray(list)) continue;
+          for (const s of list) {
+            const url = (s.url_resolved || s.url || '').trim();
+            if (!url || !url.startsWith('https://') || seen.has(url)) continue;
+            if (s.lastcheckok === 0) continue;
+            // Skip HLS m3u8 playlists (not natively supported in Chrome <audio>)
+            if (/\.m3u8(\?|$)/i.test(url) || (s.hls && s.hls === 1)) continue;
+            seen.add(url);
+            merged.push({
+              id: 'rb_' + (s.stationuuid || Math.random().toString(36).slice(2)),
+              name: (s.name || 'Stacja radiowa').trim(),
+              url,
+              tags: String(s.tags || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6),
+              bitrate: Number(s.bitrate) || 0,
+              country: s.countrycode || '',
+              votes: Number(s.votes) || 0,
+              royaltyFree: isStationRoyaltyFree(s),
+              licenseLabel: isStationRoyaltyFree(s) ? 'Bez praw autorskich / Stream-safe' : 'Radio standardowe',
+              descPl: ''
+            });
+          }
+        }
+        return merged;
+      } catch (_) {
+        // Try next mirror
+      }
+    }
+    return [];
+  }
+
+  async function runAiRadioSuggestion(promptText) {
+    const r = ensureRadioConfig();
+    const btn = document.getElementById('btn-radio-suggest');
+    const summaryEl = document.getElementById('radio-ai-summary');
+    const listEl = document.getElementById('radio-suggestions-list');
+
+    const query = (promptText || '').trim();
+    r.lastPrompt = query;
+    scheduleSave();
+
+    const intent = analyzeRadioPrompt(query);
+    btn.disabled = true;
+    btn.textContent = '✨ AI dobiera najlepsze stacje...';
+    summaryEl.style.display = 'block';
+    summaryEl.textContent = '🤖 Analizuję opis i wyszukuję działające stacje radiowe...';
+
+    // Build Radio Browser query list
+    const rbQueries = [];
+    if (r.royaltyFreeOnly) {
+      rbQueries.push('tag=creative%20commons&limit=12');
+      rbQueries.push('tag=nocopyright&limit=10');
+      rbQueries.push('tag=royalty%20free&limit=10');
+      if (intent.rbTags[0]) {
+        rbQueries.push(`tag=${encodeURIComponent(intent.rbTags[0])}&limit=12`);
+      }
+    } else {
+      const countryPart = intent.wantsPolish ? '&countrycode=PL' : '';
+      for (const t of intent.rbTags.slice(0, 2)) {
+        rbQueries.push(`tag=${encodeURIComponent(t)}${countryPart}&limit=14`);
+      }
+      if (intent.wantsPolish) {
+        rbQueries.push('countrycode=PL&limit=14');
+      }
+      if (query.length >= 3) {
+        rbQueries.push(`name=${encodeURIComponent(query.split(/\s+/)[0])}&limit=8`);
+      }
+    }
+
+    const liveStations = await queryRadioBrowser(rbQueries);
+
+    // Combine curated verified stations + live Radio Browser results
+    const pool = [...CURATED_STATIONS.map((s) => Object.assign({}, s, { curated: true })), ...liveStations];
+    const seenUrls = new Set();
+    const scored = [];
+
+    for (const st of pool) {
+      if (!st.url || seenUrls.has(st.url)) continue;
+      seenUrls.add(st.url);
+
+      if (r.royaltyFreeOnly && !st.royaltyFree) continue;
+
+      let score = st.curated ? 28 : 10;
+      const stText = normalizePolish(st.name + ' ' + (st.tags || []).join(' ') + ' ' + (st.descPl || ''));
+
+      let matchedCount = 0;
+      for (const tag of intent.tags) {
+        if (stText.includes(tag)) {
+          score += 18;
+          matchedCount++;
+        }
+      }
+      if (intent.wantsPolish && (st.country === 'PL' || stText.includes('polsk'))) {
+        score += 35;
+      }
+      if (st.royaltyFree) {
+        score += r.royaltyFreeOnly ? 20 : 4;
+      }
+      if (st.bitrate >= 128) score += 6;
+      if (st.votes > 50) score += Math.min(18, Math.log10(st.votes) * 6);
+
+      const reason = st.descPl
+        ? st.descPl
+        : (matchedCount > 0
+            ? `Dopasowano do: ${intent.labelsPl.join(', ')}${st.country ? ' (' + st.country + ')' : ''}.`
+            : `Popularna stacja pasująca do wybranego filtra${st.country ? ' (' + st.country + ')' : ''}.`);
+
+      scored.push(Object.assign({}, st, { score, reason }));
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    radioSuggestions = scored.slice(0, 6);
+
+    btn.disabled = false;
+    btn.innerHTML = '&#10024; Zaproponuj stacje (AI) i połącz';
+
+    let note = `🤖 <strong>AI rozpoznało:</strong> ${escapeHtml(intent.labelsPl.join(' · '))}`;
+    note += r.royaltyFreeOnly
+      ? ' &nbsp;|&nbsp; <span style="color:#86efac;">Filtr: Bez praw autorskich / Stream-safe</span>'
+      : ' &nbsp;|&nbsp; <span style="color:#fde68a;">Wszystkie radia (uwaga na prawa autorskie)</span>';
+    if (r.royaltyFreeOnly && intent.wantsPolish) {
+      note += '<br><span style="color:#fde68a;">Wskazówka: Masz zaznaczoną muzykę bez praw autorskich — odznacz tę opcję, aby wyszukać standardowe polskie rozgłośnie.</span>';
+    }
+    summaryEl.innerHTML = note;
+
+    renderRadioSuggestions();
+
+    if (radioSuggestions.length === 0) {
+      listEl.innerHTML = '<div class="field-hint">Nie znaleziono pasujących stacji. Spróbuj innego opisu lub odznacz filtr praw autorskich.</div>';
+      return;
+    }
+
+    if (r.autoConnect) {
+      radioAutoFallbackIndex = 0;
+      playRadioStation(radioSuggestions[0], true);
+    }
+  }
+
+  function setRadioStatus(cls, text) {
+    const pill = document.getElementById('radio-status-pill');
+    if (pill) {
+      pill.className = 'radio-status-pill ' + cls;
+      pill.textContent = text;
+    }
+    updateRadioOnScreenPill();
+  }
+
+  function updateRadioOnScreenPill() {
+    const r = ensureRadioConfig();
+    const isPlaying = (isOverlayMode ? remoteRadioPlaying : (!radioAudio.paused && !radioAudio.ended)) && r.currentStation;
+    if (r.showOnScreen && isPlaying) {
+      radioOnScreenPill.textContent = '♪ ' + r.currentStation.name;
+      radioOnScreenPill.style.display = 'block';
+    } else {
+      radioOnScreenPill.style.display = 'none';
+    }
+  }
+
+  function playRadioStation(station, allowFallback) {
+    if (!station || !station.url) return;
+    const r = ensureRadioConfig();
+    r.currentStation = {
+      id: station.id || ('st_' + Date.now()),
+      name: station.name || 'Stacja radiowa',
+      url: station.url,
+      tags: station.tags || [],
+      bitrate: station.bitrate || 0,
+      royaltyFree: !!station.royaltyFree,
+      licenseLabel: station.licenseLabel || (station.royaltyFree ? 'Bez praw autorskich' : 'Radio standardowe')
+    };
+    scheduleSave();
+
+    clearTimeout(radioLoadWatchdog);
+    radioAudio.pause();
+    radioAudio.src = station.url;
+    radioAudio.volume = r.muted ? 0 : Math.max(0, Math.min(1, (Number(r.volume) || 35) / 100));
+    radioAudio.load();
+
+    syncRadioUi();
+    setRadioStatus('loading', 'Łączenie...');
+    pushRadioState(true);
+
+    if (allowFallback) {
+      radioLoadWatchdog = setTimeout(() => {
+        if (radioAudio.paused || radioAudio.readyState < 2) {
+          tryFallbackStation();
+        }
+      }, 9000);
+    }
+
+    const playPromise = radioAudio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (allowFallback) {
+          tryFallbackStation();
+        } else {
+          setRadioStatus('error', 'Kliknij Graj');
+        }
+      });
+    }
+  }
+
+  function tryFallbackStation() {
+    clearTimeout(radioLoadWatchdog);
+    if (radioAutoFallbackIndex >= 0 && radioAutoFallbackIndex + 1 < radioSuggestions.length) {
+      radioAutoFallbackIndex++;
+      setRadioStatus('loading', `Przełączam na #${radioAutoFallbackIndex + 1}...`);
+      playRadioStation(radioSuggestions[radioAutoFallbackIndex], true);
+    } else {
+      radioAutoFallbackIndex = -1;
+      setRadioStatus('error', 'Błąd strumienia');
+    }
+  }
+
+  function stopRadio() {
+    clearTimeout(radioLoadWatchdog);
+    radioAutoFallbackIndex = -1;
+    radioAudio.pause();
+    radioAudio.removeAttribute('src');
+    radioAudio.load();
+    setRadioStatus('', 'Zatrzymano');
+    document.getElementById('btn-radio-play').innerHTML = '&#9654; Graj';
+    pushRadioState(false);
+  }
+
+  radioAudio.addEventListener('playing', () => {
+    clearTimeout(radioLoadWatchdog);
+    radioAutoFallbackIndex = -1;
+    setRadioStatus('playing', '▶ Gra na żywo');
+    document.getElementById('btn-radio-play').innerHTML = '&#10074;&#10074; Pauza';
+  });
+
+  radioAudio.addEventListener('pause', () => {
+    if (radioAudio.src) {
+      setRadioStatus('', 'Wstrzymano');
+    }
+    document.getElementById('btn-radio-play').innerHTML = '&#9654; Graj';
+    updateRadioOnScreenPill();
+  });
+
+  radioAudio.addEventListener('waiting', () => {
+    if (!radioAudio.paused) setRadioStatus('loading', 'Buforowanie...');
+  });
+
+  radioAudio.addEventListener('error', () => {
+    if (!radioAudio.getAttribute('src')) return;
+    if (radioAutoFallbackIndex >= 0) {
+      tryFallbackStation();
+    } else {
+      setRadioStatus('error', 'Błąd strumienia');
+      document.getElementById('btn-radio-play').innerHTML = '&#9654; Graj';
+    }
+  });
+
+  function isFavoriteStation(url) {
+    const r = ensureRadioConfig();
+    return r.favorites.some((f) => f.url === url);
+  }
+
+  function toggleFavoriteStation(st) {
+    const r = ensureRadioConfig();
+    const idx = r.favorites.findIndex((f) => f.url === st.url);
+    if (idx >= 0) {
+      r.favorites.splice(idx, 1);
+    } else {
+      r.favorites.unshift({
+        id: st.id || ('fav_' + Date.now()),
+        name: st.name,
+        url: st.url,
+        tags: st.tags || [],
+        bitrate: st.bitrate || 0,
+        royaltyFree: !!st.royaltyFree,
+        licenseLabel: st.licenseLabel || ''
+      });
+    }
+    renderRadioFavorites();
+    renderRadioSuggestions();
+    scheduleSave();
+  }
+
+  function renderRadioSuggestions() {
+    const listEl = document.getElementById('radio-suggestions-list');
+    if (!listEl) return;
+    const r = ensureRadioConfig();
+    const curUrl = r.currentStation ? r.currentStation.url : '';
+
+    listEl.innerHTML = '';
+    radioSuggestions.forEach((st, idx) => {
+      const card = document.createElement('div');
+      const isActive = curUrl && st.url === curUrl;
+      const isFav = isFavoriteStation(st.url);
+      card.className = 'station-card' + (isActive ? ' active-station' : '');
+      const tagsHtml = (st.tags || []).slice(0, 4).map((t) => `<span class="st-badge">#${escapeHtml(t)}</span>`).join('');
+      const licBadge = st.royaltyFree
+        ? `<span class="st-badge rf">&#10003; ${escapeHtml(st.licenseLabel || 'Bez praw autorskich')}</span>`
+        : `<span class="st-badge warn">&#9888; ${escapeHtml(st.licenseLabel || 'Radio standardowe')}</span>`;
+      const brBadge = st.bitrate ? `<span class="st-badge">${st.bitrate} kbps</span>` : '';
+
+      card.innerHTML = `
+        <div class="station-card-top">
+          <div class="station-card-name" title="${escapeHtml(st.name)}">${idx + 1}. ${escapeHtml(st.name)}</div>
+          <div class="row-tight" style="flex:0 0 auto;">
+            <button type="button" class="btn btn-sm ${isActive ? 'btn-primary' : 'btn-success'} st-play-btn">${isActive && !radioAudio.paused ? '&#9654; Gra' : '&#9654; Odtwórz'}</button>
+            <button type="button" class="btn btn-sm st-fav-btn" title="${isFav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}" style="${isFav ? 'color:#fde047;border-color:rgba(253,224,71,0.5);' : ''}">${isFav ? '&#9733;' : '&#9734;'}</button>
+          </div>
+        </div>
+        <div class="station-badges">${licBadge}${brBadge}${tagsHtml}</div>
+        ${st.reason ? `<div class="station-reason">${escapeHtml(st.reason)}</div>` : ''}
+      `;
+
+      card.querySelector('.st-play-btn').addEventListener('click', () => {
+        radioAutoFallbackIndex = -1;
+        playRadioStation(st, false);
+      });
+      card.querySelector('.st-fav-btn').addEventListener('click', () => {
+        toggleFavoriteStation(st);
+      });
+      listEl.appendChild(card);
+    });
+  }
+
+  function renderRadioFavorites() {
+    const favEl = document.getElementById('radio-favs-list');
+    if (!favEl) return;
+    const r = ensureRadioConfig();
+    if (!r.favorites.length) {
+      favEl.innerHTML = '<div class="field-hint" style="margin:0;">Brak ulubionych stacji. Kliknij &#9733; przy wybranej stacji, aby ją zapisać.</div>';
+      return;
+    }
+    const curUrl = r.currentStation ? r.currentStation.url : '';
+    favEl.innerHTML = '';
+    r.favorites.forEach((st) => {
+      const row = document.createElement('div');
+      row.className = 'station-card' + (curUrl === st.url ? ' active-station' : '');
+      row.style.marginBottom = '6px';
+      row.innerHTML = `
+        <div class="station-card-top" style="margin-bottom:0;">
+          <div class="station-card-name" title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</div>
+          <div class="row-tight" style="flex:0 0 auto;">
+            <button type="button" class="btn btn-sm btn-success fav-play">&#9654;</button>
+            <button type="button" class="btn btn-sm btn-danger fav-del">&times;</button>
+          </div>
+        </div>
+      `;
+      row.querySelector('.fav-play').addEventListener('click', () => {
+        radioAutoFallbackIndex = -1;
+        playRadioStation(st, false);
+      });
+      row.querySelector('.fav-del').addEventListener('click', () => toggleFavoriteStation(st));
+      favEl.appendChild(row);
+    });
+  }
+
+  function syncRadioUi() {
+    const r = ensureRadioConfig();
+    const vol = Math.max(0, Math.min(100, Number(r.volume ?? 35)));
+    document.getElementById('inp-radio-vol').value = vol;
+    document.getElementById('lbl-radio-vol').textContent = vol + '%';
+    document.getElementById('btn-radio-mute').innerHTML = r.muted ? '&#128263;' : '&#128266;';
+    document.getElementById('chk-radio-autoplay').checked = !!r.autoPlayOnStart;
+    document.getElementById('chk-radio-onscreen').checked = !!r.showOnScreen;
+    document.getElementById('chk-radio-rf').checked = r.royaltyFreeOnly !== false;
+    document.getElementById('chk-radio-auto-connect').checked = r.autoConnect !== false;
+    const promptInp = document.getElementById('inp-radio-prompt');
+    if (promptInp && !promptInp.value && r.lastPrompt) {
+      promptInp.value = r.lastPrompt;
+    }
+
+    const rfHint = document.getElementById('radio-rf-hint');
+    if (rfHint) {
+      rfHint.innerHTML = r.royaltyFreeOnly !== false
+        ? 'Filtruje stacje pod kątem muzyki Creative Commons / bez praw autorskich (DMCA-safe), odpowiedniej w tle transmisji TikTok Live.'
+        : '<span style="color:#fde68a;">Uwaga: Wyszukiwanie obejmuje wszystkie stacje radiowe — popularne utwory mogą podlegać prawom autorskim na TikTok Live.</span>';
+    }
+
+    const nameEl = document.getElementById('radio-now-name');
+    const metaEl = document.getElementById('radio-now-meta');
+    if (r.currentStation) {
+      nameEl.textContent = r.currentStation.name;
+      metaEl.textContent = (r.currentStation.licenseLabel || '') + (r.currentStation.bitrate ? ` · ${r.currentStation.bitrate} kbps` : '');
+    } else {
+      nameEl.textContent = 'Nie wybrano stacji';
+      metaEl.textContent = 'Wpisz poniżej klimat muzyki, aby asystent AI dobrał i włączył stację radiową.';
+    }
+
+    radioAudio.volume = r.muted ? 0 : vol / 100;
+    renderRadioFavorites();
+    renderRadioSuggestions();
+    updateRadioOnScreenPill();
+  }
+
+  // Radio event bindings
+  document.getElementById('btn-radio-play').addEventListener('click', () => {
+    const r = ensureRadioConfig();
+    if (!radioAudio.paused) {
+      radioAudio.pause();
+      pushRadioState(false);
+    } else if (r.currentStation) {
+      playRadioStation(r.currentStation, false);
+    } else {
+      runAiRadioSuggestion(document.getElementById('inp-radio-prompt').value || 'spokojny lofi chill');
+    }
+  });
+
+  document.getElementById('btn-radio-stop').addEventListener('click', stopRadio);
+
+  document.getElementById('btn-radio-mute').addEventListener('click', () => {
+    const r = ensureRadioConfig();
+    r.muted = !r.muted;
+    syncRadioUi();
+    scheduleSave();
+    pushRadioState(radioIntendedPlaying || !radioAudio.paused);
+  });
+
+  document.getElementById('inp-radio-vol').addEventListener('input', (e) => {
+    const r = ensureRadioConfig();
+    r.volume = parseInt(e.target.value, 10) || 0;
+    if (r.volume > 0 && r.muted) r.muted = false;
+    document.getElementById('lbl-radio-vol').textContent = r.volume + '%';
+    document.getElementById('btn-radio-mute').innerHTML = r.muted ? '&#128263;' : '&#128266;';
+    radioAudio.volume = r.muted ? 0 : r.volume / 100;
+    scheduleSave();
+    clearTimeout(window.__radioVolPush);
+    window.__radioVolPush = setTimeout(() => pushRadioState(radioIntendedPlaying || !radioAudio.paused), 250);
+  });
+
+  document.getElementById('chk-radio-autoplay').addEventListener('change', (e) => {
+    ensureRadioConfig().autoPlayOnStart = e.target.checked;
+    scheduleSave();
+  });
+
+  document.getElementById('chk-radio-onscreen').addEventListener('change', (e) => {
+    ensureRadioConfig().showOnScreen = e.target.checked;
+    updateRadioOnScreenPill();
+    scheduleSave();
+  });
+
+  document.getElementById('chk-radio-rf').addEventListener('change', (e) => {
+    ensureRadioConfig().royaltyFreeOnly = e.target.checked;
+    syncRadioUi();
+    scheduleSave();
+  });
+
+  document.getElementById('chk-radio-auto-connect').addEventListener('change', (e) => {
+    ensureRadioConfig().autoConnect = e.target.checked;
+    scheduleSave();
+  });
+
+  document.getElementById('btn-radio-suggest').addEventListener('click', () => {
+    runAiRadioSuggestion(document.getElementById('inp-radio-prompt').value);
+  });
+
+  document.getElementById('inp-radio-prompt').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runAiRadioSuggestion(e.target.value);
+    }
+  });
+
+  document.querySelectorAll('.mood-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const mood = chip.dataset.mood || '';
+      document.getElementById('inp-radio-prompt').value = mood;
+      runAiRadioSuggestion(mood);
+    });
+  });
+
+  document.getElementById('btn-radio-custom-play').addEventListener('click', () => {
+    const url = document.getElementById('inp-radio-custom-url').value.trim();
+    if (!url) return;
+    const name = document.getElementById('inp-radio-custom-name').value.trim() || 'Własne radio';
+    radioAutoFallbackIndex = -1;
+    playRadioStation({
+      id: 'custom_' + Date.now(),
+      name,
+      url,
+      tags: ['własne'],
+      bitrate: 0,
+      royaltyFree: false,
+      licenseLabel: 'Własny strumień'
+    }, false);
+  });
+
+  // ==================== KEYBOARD SHORTCUTS ====================
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && configPanel.classList.contains('open')) {
+      closeConfig(true);
+      return;
+    }
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (e.key === 'c' || e.key === 'C') {
+      if (configPanel.classList.contains('open')) closeConfig(true);
+      else openConfig();
+      return;
+    }
+
+    // Debug mode keyboard interactions (only active when Debug Mode checkbox is checked)
+    if (!config.debugMode) return;
+
+    const num = parseInt(e.key, 10);
+    if (num >= 1 && num <= 9) {
+      const p = config.presents[num - 1];
+      if (p) {
+        triggerGiftReaction(p.isDefault ? 'Tajemniczy prezent' : p.name, 'Widz' + num, p.coins || 1, 1);
+      }
+    } else if (e.key === '0') {
+      triggerDebugBite();
+    } else if (e.key === 'r' || e.key === 'R') {
+      maxSeconds = config.initialSeconds;
+      currentSeconds = config.initialSeconds;
+      updateCakeVisuals();
+      syncCurrentTimeInputs();
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      isPaused = !isPaused;
+      document.getElementById('btn-pause').textContent = isPaused ? 'Wznów' : 'Pauza';
+      updateCakeVisuals();
+    }
+  });
+
+  // ==================== INITIALIZATION ====================
+  async function init() {
+    const saved = await loadSavedConfig();
+    if (saved) {
+      config = Object.assign(createDefaultConfig(), saved);
+      if (!Array.isArray(config.presents) || config.presents.length === 0) {
+        config.presents = createDefaultConfig().presents;
+      }
+    }
+    maxSeconds = config.initialSeconds;
+    currentSeconds = config.initialSeconds;
+    applyAppearance();
+    renderDebugHud();
+    updateStorageStatusLabel();
+    connectTikFinity();
+
+    // Connect to the shared live state (control panel <-> TikTok LIVE Studio / OBS source)
+    const liveState = await initLiveSync();
+    const serverHasLiveState = !!(liveState && liveState.version > 0);
+
+    // If running via server.py and config.json did not exist yet, persist initial/migrated config to config.json right away
+    if (serverConfigAvailable && !loadedFromConfigFile) {
+      persistConfigNow();
+    } else if (serverConfigAvailable) {
+      const ind = document.getElementById('save-indicator');
+      if (ind) ind.textContent = 'Wczytano config.json';
+    }
+
+    // Start on Configuration screen by default; skip straight to clock if ?autostart=1 or user enabled autoStartOnSavedConfig
+    const params = urlParams;
+    const forceConfig = params.get('config') === '1';
+
+    // A) Another view (control panel) already runs the clock -> inherit its exact live state
+    if (serverHasLiveState) {
+      adoptServerState(liveState);
+      if (liveState.radio && liveState.radio.rev) applyRemoteRadio(liveState.radio);
+      updatePanelAudioRouting();
+      if (!isOverlayMode && (forceConfig || !hasStartedClock)) {
+        openConfig();
+      }
+      return;
+    }
+
+    // B) Overlay source (TikTok LIVE Studio / OBS) opened first: show the full cake and follow the panel
+    if (isOverlayMode && urlParams.get('autostart') !== '1' && !config.autoStartOnSavedConfig) {
+      isPaused = true;
+      hasStartedClock = false;
+      updateCakeVisuals();
+      rebaseTime();
+      liveSync.snap = takeSnap();
+      pushTimeState();
+      updatePanelAudioRouting();
+      return;
+    }
+
+    const shouldAutoStart = !forceConfig && (
+      params.get('autostart') === '1' ||
+      (isOverlayMode && Boolean(config.autoStartOnSavedConfig)) ||
+      (Boolean(saved) && Boolean(config.autoStartOnSavedConfig))
+    );
+
+    if (shouldAutoStart) {
+      hasStartedClock = true;
+      isPaused = false;
+      updateCakeVisuals();
+      if (config.radio && config.radio.autoPlayOnStart && config.radio.currentStation) {
+        playRadioStation(config.radio.currentStation, false);
+      }
+    } else {
+      isPaused = true;
+      updateCakeVisuals();
+      openConfig();
+    }
+
+    // Publish this initial state so any TikTok LIVE Studio / OBS source inherits it
+    rebaseTime();
+    liveSync.snap = takeSnap();
+    pushTimeState();
+    updatePanelAudioRouting();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

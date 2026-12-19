@@ -1,0 +1,15 @@
+# Lokalne ustawienia użytkownika i wgrane obrazki
+config.json
+config.json.tmp
+
+# Pliki tymczasowe i paczki wydaniowe
+__pycache__/
+*.pyc
+*.tmp
+SzopoZegar.zip
+ZegarCiastaSzopa.zip
+
+# Oryginalne nieobrobione obrazy źródłowe (opcjonalnie)
+cake.png
+*.DS_Store
+Thumbs.db
