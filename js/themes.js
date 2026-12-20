@@ -152,8 +152,19 @@
       lastPrompt: '',
       colors: Object.assign({}, base.colors),
       typography: base.typography,
-      border: Object.assign({ enabled: true, badgeText: '', badgePos: 'top' }, base.border),
-      background: Object.assign({ mode: 'static', showStreamerName: true, namePos: 'bottom' }, base.background)
+      border: Object.assign({
+        enabled: true,
+        badgeText: '',
+        badgePos: 'top',
+        rect: { x: 0, y: 0, w: 1080, h: 1920 }
+      }, base.border),
+      background: Object.assign({
+        mode: 'static',
+        showStreamerName: true,
+        namePos: 'bottom',
+        namePosXY: { enabled: false, xPct: 50, yPct: 92 },
+        rect: { x: 0, y: 0, w: 1080, h: 1920 }
+      }, base.background)
     };
   }
 

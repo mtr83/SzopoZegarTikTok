@@ -319,9 +319,12 @@
     const curMode = bus.getState().theme.background.mode || 'static';
     const nextTheme = window.SzopoThemes.generateFullThemeFromPrompt(prompt, curMode, variationStep);
     bus.updateState((st) => {
-      // Preserve custom border badge text & streamer name position
+      // Preserve custom border badge text, custom rects & streamer name position
       nextTheme.border.badgeText = st.theme.border.badgeText || '';
+      nextTheme.border.rect = Object.assign({ x: 0, y: 0, w: 1080, h: 1920 }, st.theme.border.rect || {});
       nextTheme.background.namePos = st.theme.background.namePos || 'bottom';
+      nextTheme.background.namePosXY = Object.assign({ enabled: false, xPct: 50, yPct: 92 }, st.theme.background.namePosXY || {});
+      nextTheme.background.rect = Object.assign({ x: 0, y: 0, w: 1080, h: 1920 }, st.theme.background.rect || {});
       st.theme = nextTheme;
     }, { immediate: true });
     showThemeSummary('Wygenerowano pełny motyw AI', nextTheme);
@@ -394,7 +397,16 @@
     bus.updateState((st) => { st.streamerName = e.target.value; });
   });
   document.getElementById('sel-name-pos').addEventListener('change', (e) => {
-    bus.updateState((st) => { st.theme.background.namePos = e.target.value; });
+    const val = e.target.value;
+    bus.updateState((st) => {
+      if (val === 'custom') {
+        if (!st.theme.background.namePosXY) st.theme.background.namePosXY = { enabled: true, xPct: 50, yPct: 92 };
+        st.theme.background.namePosXY.enabled = true;
+      } else {
+        st.theme.background.namePos = val;
+        st.theme.background.namePosXY = { enabled: false, xPct: 50, yPct: val === 'top' ? 6 : 92 };
+      }
+    }, { immediate: true });
   });
 
   // Border settings
@@ -520,7 +532,9 @@
     document.getElementById('sel-bg-pattern').value = (th.background && th.background.pattern) || 'soft-orbs';
     document.getElementById('sel-name-style').value = (th.background && th.background.nameStyle) || 'kawaii-pill';
     if (document.activeElement?.id !== 'inp-streamer-name') document.getElementById('inp-streamer-name').value = state.streamerName || '';
-    document.getElementById('sel-name-pos').value = (th.background && th.background.namePos) || 'bottom';
+    document.getElementById('sel-name-pos').value = (th.background && th.background.namePosXY && th.background.namePosXY.enabled)
+      ? 'custom'
+      : ((th.background && th.background.namePos) || 'bottom');
 
     document.getElementById('chk-border-on').checked = !(th.border && th.border.enabled === false);
     document.getElementById('sel-border-style').value = (th.border && th.border.style) || 'kawaii-sparkle';

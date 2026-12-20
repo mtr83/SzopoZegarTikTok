@@ -10,6 +10,7 @@
   const bus = window.SzopoState.createBus('layer-background');
   const { sanitizeSvg } = window.SzopoSanitize;
 
+  const bgSurface = document.getElementById('bg-surface');
   const patternWrap = document.getElementById('bg-pattern-svg');
   const nameWrap = document.getElementById('streamer-name-wrap');
   const nameText = document.getElementById('streamer-name-text');
@@ -83,10 +84,36 @@
     const c = theme.colors || {};
     patternWrap.innerHTML = buildPatternSvg(bg.pattern || 'soft-orbs', c.primary, c.secondary, c.accent);
 
+    // Apply free-scalable background rect (1080x1920 logical reference -> viewport %)
+    if (bgSurface) {
+      const rect = bg.rect || { x: 0, y: 0, w: 1080, h: 1920 };
+      const rx = Number(rect.x) || 0;
+      const ry = Number(rect.y) || 0;
+      const rw = Math.max(120, Number(rect.w) || 1080);
+      const rh = Math.max(120, Number(rect.h) || 1920);
+      bgSurface.style.left = ((rx / 1080) * 100).toFixed(3) + '%';
+      bgSurface.style.top = ((ry / 1920) * 100).toFixed(3) + '%';
+      bgSurface.style.width = ((rw / 1080) * 100).toFixed(3) + '%';
+      bgSurface.style.height = ((rh / 1920) * 100).toFixed(3) + '%';
+    }
+
     const name = (state.streamerName || '').trim();
     const showName = bg.showStreamerName !== false && name.length > 0;
     nameWrap.style.display = showName ? 'flex' : 'none';
-    nameWrap.className = `pos-${bg.namePos === 'top' ? 'top' : 'bottom'} style-${bg.nameStyle || 'kawaii-pill'}`;
+    const customPos = bg.namePosXY && bg.namePosXY.enabled;
+    if (customPos) {
+      const xp = Math.max(4, Math.min(96, Number(bg.namePosXY.xPct ?? 50)));
+      const yp = Math.max(4, Math.min(96, Number(bg.namePosXY.yPct ?? 92)));
+      nameWrap.className = `pos-custom style-${bg.nameStyle || 'kawaii-pill'}`;
+      nameWrap.style.left = xp.toFixed(2) + '%';
+      nameWrap.style.top = yp.toFixed(2) + '%';
+      nameWrap.style.bottom = 'auto';
+    } else {
+      nameWrap.className = `pos-${bg.namePos === 'top' ? 'top' : 'bottom'} style-${bg.nameStyle || 'kawaii-pill'}`;
+      nameWrap.style.left = '';
+      nameWrap.style.top = '';
+      nameWrap.style.bottom = '';
+    }
     nameText.textContent = name;
 
     exportBackgroundSeed(state);

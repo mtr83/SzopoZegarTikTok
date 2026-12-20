@@ -269,6 +269,25 @@ body.border-alerts-page {
   animation: comboPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.combo-badge.combo-badge-inline {
+  position: static;
+  margin-bottom: 2px;
+}
+
+.alert-card.mode-text-only {
+  padding: 16px 26px;
+  border-radius: 24px;
+  background: rgba(15, 10, 28, 0.72);
+  border: 3px solid var(--theme-primary);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.5), 0 0 18px var(--theme-primary);
+  max-width: 90vw;
+}
+
+.alert-card.mode-text-only .alert-aura,
+.alert-card.mode-text-only .tier-3-ring {
+  top: 50%;
+}
+
 @keyframes comboPop {
   0%   { transform: scale(0.5); }
   65%  { transform: scale(1.22); }

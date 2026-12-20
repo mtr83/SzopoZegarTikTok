@@ -36,6 +36,29 @@
     const style = b.style || 'neon-glow';
     borderLayer.className = `style-${style}` + (b.animated ? ' frame-animated' : '') + (b.enabled !== false ? '' : ' frame-hidden');
 
+    // Apply free-scalable frame rect (1080x1920 logical reference -> viewport %)
+    const rect = b.rect || { x: 0, y: 0, w: 1080, h: 1920 };
+    const rx = Number(rect.x) || 0;
+    const ry = Number(rect.y) || 0;
+    const rw = Math.max(120, Number(rect.w) || 1080);
+    const rh = Math.max(120, Number(rect.h) || 1920);
+    borderLayer.style.left = ((rx / 1080) * 100).toFixed(3) + '%';
+    borderLayer.style.top = ((ry / 1920) * 100).toFixed(3) + '%';
+    borderLayer.style.width = ((rw / 1080) * 100).toFixed(3) + '%';
+    borderLayer.style.height = ((rh / 1920) * 100).toFixed(3) + '%';
+    borderLayer.style.right = 'auto';
+    borderLayer.style.bottom = 'auto';
+
+    // If alerts were turned off while one is active, clear immediately
+    if (state.alerts && state.alerts.enabled === false) {
+      fifoQueue.length = 0;
+      clearTimeout(activeTimer);
+      alertsStage.innerHTML = '';
+      activeAlert = null;
+      activeCardEl = null;
+      reportQueueStatus();
+    }
+
     const motif = b.motif && b.motif !== 'auto' ? b.motif : ({
       'cyber-hud': 'cyber', 'kawaii-sparkle': 'hearts', 'cozy-forest': 'leaves',
       'royal-gold': 'diamonds', 'ice-crystal': 'snowflakes', 'fire-ember': 'flames',
@@ -111,6 +134,9 @@
 
   function handleIncomingGift(ev) {
     const state = bus.getState();
+    if (state.alerts && state.alerts.enabled === false) {
+      return;
+    }
     const comboWin = Number(state.alerts.comboWindowMs) || 4500;
     const now = Date.now();
     const sender = ev.sender || 'Widz';
@@ -171,7 +197,8 @@
   function updateActiveAlertDom() {
     if (!activeCardEl || !activeAlert) return;
     const state = bus.getState();
-    activeCardEl.className = `alert-card tier-${activeAlert.tier}`;
+    const textOnly = state.alerts && state.alerts.displayMode === 'text-only';
+    activeCardEl.className = `alert-card tier-${activeAlert.tier}` + (textOnly ? ' mode-text-only' : '');
 
     const cap = activeCardEl.querySelector('.alert-caption');
     if (cap) cap.textContent = formatCaption(state, activeAlert);
@@ -187,9 +214,10 @@
     if (activeAlert.count > 1) {
       if (!badge) {
         badge = document.createElement('div');
-        badge.className = 'combo-badge';
+        badge.className = textOnly ? 'combo-badge combo-badge-inline' : 'combo-badge';
         const wrap = activeCardEl.querySelector('.alert-img-wrap');
         if (wrap) wrap.appendChild(badge);
+        else activeCardEl.insertBefore(badge, cap || activeCardEl.firstChild);
       }
       badge.textContent = `×${activeAlert.count}`;
       badge.style.animation = 'none';
@@ -225,11 +253,19 @@
     }
 
     const state = bus.getState();
+    if (state.alerts && state.alerts.enabled === false) {
+      fifoQueue.length = 0;
+      activeAlert = null;
+      activeCardEl = null;
+      reportQueueStatus();
+      return;
+    }
+    const textOnly = state.alerts && state.alerts.displayMode === 'text-only';
     activeAlert = fifoQueue.shift();
     alertsStage.innerHTML = '';
 
     const card = document.createElement('div');
-    card.className = `alert-card tier-${activeAlert.tier} entering`;
+    card.className = `alert-card tier-${activeAlert.tier} entering` + (textOnly ? ' mode-text-only' : '');
 
     const aura = document.createElement('div');
     aura.className = 'alert-aura';
@@ -268,24 +304,31 @@
       card.appendChild(tag);
     }
 
-    const imgWrap = document.createElement('div');
-    imgWrap.className = 'alert-img-wrap';
-    if (activeAlert.image) {
-      const img = document.createElement('img');
-      img.className = 'alert-img';
-      img.src = activeAlert.image;
-      img.alt = activeAlert.giftName;
-      imgWrap.appendChild(img);
-    }
-    if (activeAlert.count > 1) {
+    if (!textOnly) {
+      const imgWrap = document.createElement('div');
+      imgWrap.className = 'alert-img-wrap';
+      if (activeAlert.image) {
+        const img = document.createElement('img');
+        img.className = 'alert-img';
+        img.src = activeAlert.image;
+        img.alt = activeAlert.giftName;
+        imgWrap.appendChild(img);
+      }
+      if (activeAlert.count > 1) {
+        const badge = document.createElement('div');
+        badge.className = 'combo-badge';
+        badge.textContent = `×${activeAlert.count}`;
+        imgWrap.appendChild(badge);
+      }
+      card.appendChild(imgWrap);
+    } else if (activeAlert.count > 1) {
       const badge = document.createElement('div');
-      badge.className = 'combo-badge';
+      badge.className = 'combo-badge combo-badge-inline';
       badge.textContent = `×${activeAlert.count}`;
-      imgWrap.appendChild(badge);
+      card.appendChild(badge);
     }
-    card.appendChild(imgWrap);
 
-    if (state.alerts.showText !== false) {
+    if (textOnly || state.alerts.showText !== false) {
       const cap = document.createElement('div');
       cap.className = 'alert-caption';
       cap.textContent = formatCaption(state, activeAlert);

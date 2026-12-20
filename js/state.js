@@ -37,6 +37,8 @@
         showBankPill: true
       },
       alerts: {
+        enabled: true,
+        displayMode: 'full', // 'full' | 'text-only'
         durationSec: 3.5,
         sizePx: 170,
         motion: 'zoom-bounce',
@@ -93,8 +95,13 @@
       tikfinity: Object.assign({}, def.tikfinity, saved.tikfinity || {}),
       theme: Object.assign({}, def.theme, saved.theme || {}, {
         colors: Object.assign({}, def.theme.colors, (saved.theme && saved.theme.colors) || {}),
-        border: Object.assign({}, def.theme.border, (saved.theme && saved.theme.border) || {}),
-        background: Object.assign({}, def.theme.background, (saved.theme && saved.theme.background) || {})
+        border: Object.assign({}, def.theme.border, (saved.theme && saved.theme.border) || {}, {
+          rect: Object.assign({}, def.theme.border.rect, (saved.theme && saved.theme.border && saved.theme.border.rect) || {})
+        }),
+        background: Object.assign({}, def.theme.background, (saved.theme && saved.theme.background) || {}, {
+          rect: Object.assign({}, def.theme.background.rect, (saved.theme && saved.theme.background && saved.theme.background.rect) || {}),
+          namePosXY: Object.assign({}, def.theme.background.namePosXY, (saved.theme && saved.theme.background && saved.theme.background.namePosXY) || {})
+        })
       }),
       widgetPack: Object.assign({}, def.widgetPack, saved.widgetPack || {}),
       aiStudio: Object.assign({}, def.aiStudio, saved.aiStudio || {}),

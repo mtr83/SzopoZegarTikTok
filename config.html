@@ -24,12 +24,39 @@
       </div>
     </div>
 
+    <div class="editor-tool-bar" aria-label="Narzędzia skalowania i przesuwania">
+      <span class="editor-tool-label">Edytuj na podglądzie:</span>
+      <button type="button" class="btn btn-sm btn-primary" data-edit-tool="off">Podgląd</button>
+      <button type="button" class="btn btn-sm" data-edit-tool="border">&#128208; Skaluj ramkę</button>
+      <button type="button" class="btn btn-sm" data-edit-tool="bg">&#128444;&#65039; Skaluj tło</button>
+      <button type="button" class="btn btn-sm" data-edit-tool="name">&#127991;&#65039; Przesuń nick</button>
+      <span id="lbl-editor-hint" class="hint" style="margin:0 0 0 6px;">Wybierz narzędzie, aby przeciągać lub skalować w dowolnym kierunku.</span>
+    </div>
+
     <div class="preview-stage-wrap">
       <!-- Live 9:16 stacked preview of the 3 independent HTML layers -->
-      <div class="phone-frame" aria-label="Podgląd na żywo 9:16">
+      <div class="phone-frame" id="phone-frame" aria-label="Podgląd na żywo 9:16">
         <iframe id="prev-bg" class="layer-iframe" src="layer-background.html" title="Warstwa Tła"></iframe>
         <iframe id="prev-szopo" class="layer-iframe szopo-frame" src="layer-szopozegar.html?preview=1" title="Warstwa SzopoZegara"></iframe>
         <iframe id="prev-border" class="layer-iframe" src="layer-border-alerts.html" title="Warstwa Ramki i Alertów"></iframe>
+
+        <!-- Interactive free-form resize & drag overlay (lives ONLY in config.html, never in live layers) -->
+        <div id="preview-editor-overlay" class="editor-overlay" style="display:none;">
+          <div id="editor-rect-box" class="editor-rect-box" style="display:none;">
+            <div class="editor-dim-pill" id="editor-dim-pill">1080 × 1920</div>
+            <div class="rh rh-nw" data-dir="nw" title="Skaluj po przekątnej"></div>
+            <div class="rh rh-n"  data-dir="n"  title="Skaluj pionowo"></div>
+            <div class="rh rh-ne" data-dir="ne" title="Skaluj po przekątnej"></div>
+            <div class="rh rh-e"  data-dir="e"  title="Skaluj poziomo"></div>
+            <div class="rh rh-se" data-dir="se" title="Skaluj po przekątnej"></div>
+            <div class="rh rh-s"  data-dir="s"  title="Skaluj pionowo"></div>
+            <div class="rh rh-sw" data-dir="sw" title="Skaluj po przekątnej"></div>
+            <div class="rh rh-w"  data-dir="w"  title="Skaluj poziomo"></div>
+          </div>
+          <div id="editor-name-handle" class="editor-name-handle" style="display:none;" title="Przeciągnij nazwę streamera w dowolne miejsce">
+            &#10021; <span id="editor-name-preview">@szopozegar</span>
+          </div>
+        </div>
       </div>
 
       <!-- Copyable URLs for TikTok Live Studio Browser Sources -->
@@ -337,6 +364,17 @@
 
         <div class="card">
           <h3 class="card-title">Ustawienia alertów (layer-border-alerts.html)</h3>
+          <label class="check-row" style="margin-top:0; margin-bottom:8px;">
+            <input id="chk-alerts-enabled" type="checkbox" checked>
+            <span>Włącz powiadomienia o prezentach na ekranie</span>
+          </label>
+          <div class="field">
+            <label for="sel-alerts-display-mode">Tryb wyświetlania alertu</label>
+            <select id="sel-alerts-display-mode">
+              <option value="full">Obrazek + tekst (pełny alert)</option>
+              <option value="text-only">Tylko tekst (bez obrazka prezentu)</option>
+            </select>
+          </div>
           <div class="field">
             <label for="inp-alert-tpl">Szablon podziękowania</label>
             <input id="inp-alert-tpl" type="text" placeholder="Dziękujemy {user}! +{time}">
@@ -439,17 +477,37 @@
               </select>
             </div>
           </div>
-          <div class="row">
-            <div class="field" style="margin:0; flex:1.5;">
+          <div class="row" style="margin-bottom:8px;">
+            <div class="field" style="margin:0; flex:1.4;">
               <label for="inp-streamer-name">Nazwa streamera na tle</label>
               <input id="inp-streamer-name" type="text" placeholder="@twojanazwa">
             </div>
-            <div class="field" style="margin:0; flex:0.7;">
-              <label for="sel-name-pos">Pozycja</label>
+            <div class="field" style="margin:0; flex:0.85;">
+              <label for="sel-name-pos">Pozycja nicku</label>
               <select id="sel-name-pos">
-                <option value="bottom">Dół</option>
-                <option value="top">Góra</option>
+                <option value="bottom">Dół (środek)</option>
+                <option value="top">Góra (środek)</option>
+                <option value="custom">Własna (przeciągnij)</option>
               </select>
+            </div>
+          </div>
+          <div class="row-wrap" style="margin-bottom:10px;">
+            <button type="button" class="btn btn-sm" data-edit-tool="name">&#127991;&#65039; Przeciągnij nick na podglądzie</button>
+            <span id="lbl-name-xy" class="hint" style="margin:0;">Pozycja: Dół (środek)</span>
+          </div>
+          <div class="size-grid-box">
+            <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+              <span style="font-size:11.5px; font-weight:700; color:#d1d5db;">Rozmiar i pozycja tła (px w układzie 1080×1920)</span>
+            </div>
+            <div class="row" style="margin-bottom:6px;">
+              <div class="field" style="margin:0;"><label for="inp-bg-w">Szerokość</label><input id="inp-bg-w" type="number" min="120" max="3840" step="10" value="1080"></div>
+              <div class="field" style="margin:0;"><label for="inp-bg-h">Wysokość</label><input id="inp-bg-h" type="number" min="120" max="3840" step="10" value="1920"></div>
+              <div class="field" style="margin:0;"><label for="inp-bg-x">X</label><input id="inp-bg-x" type="number" min="-1080" max="1080" step="10" value="0"></div>
+              <div class="field" style="margin:0;"><label for="inp-bg-y">Y</label><input id="inp-bg-y" type="number" min="-1920" max="1920" step="10" value="0"></div>
+            </div>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-sm btn-primary" data-edit-tool="bg">&#128444;&#65039; Skaluj tło na podglądzie</button>
+              <button id="btn-bg-rect-reset" type="button" class="btn btn-sm">Reset 1080×1920</button>
             </div>
           </div>
         </div>
@@ -489,9 +547,24 @@
               </select>
             </div>
           </div>
-          <div class="field">
+          <div class="field" style="margin-bottom:10px;">
             <label for="inp-border-badge">Napis na ramce (opcjonalnie)</label>
             <input id="inp-border-badge" type="text" placeholder="np. 🔴 LIVE · @szopozegar">
+          </div>
+          <div class="size-grid-box">
+            <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+              <span style="font-size:11.5px; font-weight:700; color:#d1d5db;">Rozmiar i pozycja ramki (px w układzie 1080×1920)</span>
+            </div>
+            <div class="row" style="margin-bottom:6px;">
+              <div class="field" style="margin:0;"><label for="inp-border-w">Szerokość</label><input id="inp-border-w" type="number" min="120" max="3840" step="10" value="1080"></div>
+              <div class="field" style="margin:0;"><label for="inp-border-h">Wysokość</label><input id="inp-border-h" type="number" min="120" max="3840" step="10" value="1920"></div>
+              <div class="field" style="margin:0;"><label for="inp-border-x">X</label><input id="inp-border-x" type="number" min="-1080" max="1080" step="10" value="0"></div>
+              <div class="field" style="margin:0;"><label for="inp-border-y">Y</label><input id="inp-border-y" type="number" min="-1920" max="1920" step="10" value="0"></div>
+            </div>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-sm btn-primary" data-edit-tool="border">&#128208; Skaluj ramkę na podglądzie</button>
+              <button id="btn-border-rect-reset" type="button" class="btn btn-sm">Reset 1080×1920</button>
+            </div>
           </div>
         </div>
       </div>
@@ -536,5 +609,6 @@
   <script src="js/ai-pack-qa.js"></script>
   <script src="js/config-app.js"></script>
   <script src="js/config-pack-wizard.js"></script>
+  <script src="js/config-layout-editor.js"></script>
 </body>
 </html>
