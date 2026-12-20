@@ -30,6 +30,7 @@ $Files = @(
     'Uruchom_Zegar.bat',
     'Uruchom_Zegar.sh',
     'Uruchom_Zegar.command',
+    'instrukcja.html',
     'INSTRUKCJA.txt'
 )
 
@@ -40,7 +41,7 @@ foreach ($f in $Files) {
     }
 }
 
-foreach ($sub in @('css', 'js')) {
+foreach ($sub in @('css', 'js', 'docs')) {
     $subSrc = Join-Path $SrcDir $sub
     if (Test-Path -LiteralPath $subSrc) {
         Copy-Item -LiteralPath $subSrc -Destination $DstDir -Recurse -Force

@@ -10,8 +10,9 @@ Przezroczysta nakładka zegara odliczającego czas transmisji **TikTok LIVE** z 
 - **Radio internetowe z asystentem AI** — dobieranie stacji po opisie w języku polskim, filtr muzyki bez praw autorskich (*Royalty-Free / Stream-safe*) i lista ulubionych.
 - **Automatyczny zapis konfiguracji** w lokalnym pliku `config.json` oraz instalatory 1-klik dla Windows (bez potrzeby instalowania Pythona) i Linuxa.
 
-## Szybki start
-Szczegółowa instrukcja w 4 krokach znajduje się w pliku [INSTRUKCJA.txt](INSTRUKCJA.txt):
+## Dokumentacja i Szybki start
+- **Pełna ilustrowana instrukcja obsługi (HTML ze zrzutami ekranu):** [instrukcja.html](instrukcja.html) (dostępna także pod `http://localhost:8765/instrukcja.html` oraz przyciskiem **📖 Instrukcja** w panelu sterowania).
+- Skrócona instrukcja tekstowa: [INSTRUKCJA.txt](INSTRUKCJA.txt).
 - **Windows:** uruchom `Zainstaluj_Windows.bat` (lub przenośnie `Uruchom_Zegar.bat`).
 - **Linux:** uruchom `./Zainstaluj_Linux.sh` (lub przenośnie `./Uruchom_Zegar.sh`).
 - **macOS:** kliknij dwukrotnie `Uruchom_Zegar.command`.

@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SzopoZegar 2.0 — Oficjalna Instrukcja Obsługi</title>
+  <style>
+    :root {
+      --bg: #0e111b;
+      --surface: #151929;
+      --surface-2: #1c2238;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef1f7;
+      --muted: #9ca3af;
+      --primary: #ff5c8a;
+      --primary-soft: rgba(255, 92, 138, 0.14);
+      --accent: #fde047;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --info: #38bdf8;
+      --radius: 14px;
+      --max-w: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 12% 0%, #231233 0%, var(--bg) 42%);
+      color: var(--text);
+      line-height: 1.62;
+      font-size: 15px;
+    }
+
+    a { color: #ff8fb1; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+      color: #fde68a;
+    }
+
+    /* Top Header / Hero */
+    .doc-hero {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(255, 92, 138, 0.15) 0%, rgba(21, 25, 41, 0.92) 60%);
+      padding: 36px 24px 30px;
+    }
+    .doc-hero-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 6px;
+      object-fit: contain;
+    }
+    .doc-hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .doc-subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 640px;
+    }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #e5e7eb;
+    }
+    .pill.primary { background: var(--primary-soft); border-color: rgba(255, 92, 138, 0.45); color: #ffb3c8; }
+    .pill.ok { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #ffffff;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: #262e4b; text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff7eb3, #ff477e);
+      border-color: transparent;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    /* Main 2-column docs layout */
+    .doc-layout {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* Sticky Table of Contents */
+    .toc {
+      position: sticky;
+      top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .toc-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #ff9ec4;
+      margin: 0 0 10px;
+    }
+    .toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .toc a {
+      display: block;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #d1d5db;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    /* Content Sections */
+    .doc-content {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+    section.doc-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+    }
+    .section-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #ff9ec4;
+      margin-bottom: 4px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+    h3 {
+      margin: 20px 0 8px;
+      font-size: 16px;
+      color: #ffe066;
+    }
+    p { margin: 0 0 12px; color: #d8dee9; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; color: #d8dee9; }
+    li { margin-bottom: 6px; }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin: 14px 0;
+      border-left: 4px solid var(--info);
+      background: rgba(56, 189, 248, 0.08);
+      font-size: 13.5px;
+    }
+    .callout.tip { border-left-color: var(--ok); background: rgba(34, 197, 94, 0.09); }
+    .callout.warn { border-left-color: var(--warn); background: rgba(245, 158, 11, 0.1); }
+    .callout strong { color: #ffffff; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: rgba(255, 255, 255, 0.05);
+      font-weight: 700;
+      color: #ff9ec4;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Step Cards */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .step-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff7eb3, #ff477e);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .step-card h4 { margin: 0 0 6px; font-size: 14.5px; color: #ffffff; }
+    .step-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* Layer Stack Diagram */
+    .layer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .layer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .layer-bar.top { border-left: 4px solid #ff5c8a; }
+    .layer-bar.mid { border-left: 4px solid #fde047; }
+    .layer-bar.cam { border-left: 4px solid #38bdf8; background: rgba(56, 189, 248, 0.07); }
+    .layer-bar.bot { border-left: 4px solid #22c55e; }
+
+    /* Screenshots / Figures */
+    figure.doc-figure {
+      margin: 18px 0;
+      background: #0b0d16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    figure.doc-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: zoom-in;
+      transition: transform 0.2s ease;
+    }
+    figure.doc-figure img:hover { opacity: 0.96; }
+    figure.doc-figure figcaption {
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    figure.doc-figure figcaption strong { color: #eef1f7; }
+
+    /* Lightbox modal for full-screen screenshot zoom */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 14, 0.92);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    footer.doc-footer {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px 36px;
+      color: var(--muted);
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .doc-layout { grid-template-columns: 1fr; }
+      .toc { position: static; }
+    }
+
+    @media print {
+      body { background: #ffffff; color: #111827; font-size: 12px; }
+      .toc, .hero-actions, .lightbox { display: none !important; }
+      .doc-layout { display: block; padding: 0; }
+      section.doc-section { background: #ffffff; border: 1px solid #d1d5db; break-inside: avoid; margin-bottom: 16px; }
+      h1, h2, h3, strong { color: #111827 !important; }
+      p, li, td, figcaption { color: #374151 !important; }
+      code { background: #f3f4f6; color: #111827; border-color: #d1d5db; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HERO / METADANE DOKUMENTU ==================== -->
+  <header class="doc-hero">
+    <div class="doc-hero-inner">
+      <div class="brand-row">
+        <img class="brand-logo" src="raccoon.png" alt="Logo SzopoZegar">
+        <div>
+          <h1>SzopoZegar 2.0 — Instrukcja Obsługi</h1>
+          <p class="doc-subtitle">Kompletny przewodnik wdrożenia, konfiguracji i obsługi modułowego systemu nakładek TikTok LIVE Studio (3 warstwy Browser Source, Radio AI, Alerty FIFO oraz 2-Agentowy Kreator Animacji AI).</p>
+          <div class="meta-pills">
+            <span class="pill primary">Wersja dokumentacji: 2.0 Alpha 2</span>
+            <span class="pill ok">Bez OBS · Bez Pythona na Windows</span>
+            <span class="pill">Systemy: Windows / Linux / macOS</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="config.html">Otwórz Panel Sterowania</a>
+        <button class="btn" type="button" onclick="window.print()">Drukuj / Zapisz PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-layout">
+    <!-- ==================== SPIS TREŚCI ==================== -->
+    <nav class="toc" aria-label="Spis treści">
+      <div class="toc-title">Spis treści</div>
+      <ul>
+        <li><a href="#szybki-start">1. Wymagania i Szybki start</a></li>
+        <li><a href="#architektura-warstw">2. Konfiguracja 3 warstw w TikTok LIVE Studio</a></li>
+        <li><a href="#zegar-i-radio">3. Zegar, Przelicznik monet i Radio AI</a></li>
+        <li><a href="#kreator-ai">4. Wygląd SzopoZegara i Kreator Animacji AI</a></li>
+        <li><a href="#alerty-prezentow">5. Alerty prezentów, FIFO i tryb „Tylko tekst”</a></li>
+        <li><a href="#motywy-i-skalowanie">6. Motywy graficzne AI, Skalowanie i Drag &amp; Drop</a></li>
+        <li><a href="#tikfinity-backup">7. Integracja z TikFinity i Kopia zapasowa</a></li>
+        <li><a href="#troubleshooting">8. Rozwiązywanie problemów (FAQ)</a></li>
+      </ul>
+    </nav>
+
+    <!-- ==================== TREŚĆ DOKUMENTACJI ==================== -->
+    <main class="doc-content">
+
+      <!-- SEKCJA 1 -->
+      <section class="doc-section" id="szybki-start">
+        <span class="section-tag">Rozdział 1</span>
+        <h2>Wymagania i Szybki start</h2>
+        <p><strong>SzopoZegar 2.0</strong> działa w pełni lokalnie na komputerze streamera — bez zewnętrznych serwerów w chmurze i bez potrzeby instalowania OBS Studio czy dodatkowych środowisk (na Windows wykorzystuje wbudowany PowerShell, a na Linux/macOS standardowego Pythona 3).</p>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-badge">1</div>
+            <h4>Rozpakuj paczkę ZIP</h4>
+            <p>Wypakuj pobrany plik <code>SzopoZegar-2.0-alpha.2.zip</code> do dowolnego folderu (np. Dokumenty lub Pulpit).</p>
+          </div>
+          <div class="step-card">
+            <div class="step-badge">2</div>
+            <h4>Zainstaluj lub uruchom</h4>
+            <p><strong>Windows:</strong> kliknij <code>Zainstaluj_Windows.bat</code> (utworzy skrót na Pulpicie) lub przenośnie <code>Uruchom_Zegar.bat</code>.<br><strong>Linux:</strong> <code>Zainstaluj_Linux.sh</code>.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-badge">3</div>
+            <h4>Zostaw okno serwera otwarte</h4>
+            <p>Otworzy się czarne okno lokalnego serwera (port <code>8765</code>) oraz panel <code>http://localhost:8765/config.html</code> w przeglądarce.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-badge">4</div>
+            <h4>Dodaj linki w TikTok LIVE Studio</h4>
+            <p>Skopiuj 3 gotowe adresy warstw z lewej kolumny panelu i dodaj je jako źródła typu <strong>Link / Przeglądarka</strong>.</p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>Ważne podczas transmisji:</strong> Nie zamykaj okna lokalnego serwera (<code>server.ps1</code> / <code>server.py</code>) w trakcie trwania LIVE — odpowiada ono za synchronizację stanu zegara, alertów, radia oraz zapisywanie ustawień w pliku <code>config-v2.json</code>.
+        </div>
+      </section>
+
+      <!-- SEKCJA 2 -->
+      <section class="doc-section" id="architektura-warstw">
+        <span class="section-tag">Rozdział 2</span>
+        <h2>Konfiguracja 3 niezależnych warstw w TikTok LIVE Studio</h2>
+        <p>W wersji 2.0 aplikacja została rozdzielona na <strong>panel sterowania</strong> (<code>config.html</code>) oraz <strong>3 czyste warstwy produkcyjne</strong>. Żadna warstwa wyświetlana na streamie nie zawiera przycisków ani menu, a odświeżenie dowolnego źródła w TikTok LIVE Studio nigdy nie resetuje zegara ani konfiguracji.</p>
+
+        <h3>Zalecana kolejność warstw (od góry do dołu)</h3>
+        <div class="layer-stack">
+          <div class="layer-bar top">
+            <div><strong>1. Górna warstwa — Ramka ekranu i Alerty prezentów</strong><br><span style="font-size:12.5px; color:#9ca3af;">Przezroczysta, 1080×1920 · zawsze nad kamerą i zegarem</span></div>
+            <code>http://localhost:8765/layer-border-alerts.html</code>
+          </div>
+          <div class="layer-bar mid">
+            <div><strong>2. Środkowa warstwa — SzopoZegar + Auto-Radio</strong><br><span style="font-size:12.5px; color:#9ca3af;">Przezroczysta, kompaktowa (np. 500×400) · przesuwaj i skaluj w TTStudio</span></div>
+            <code>http://localhost:8765/layer-szopozegar.html</code>
+          </div>
+          <div class="layer-bar cam">
+            <div><strong>3. Twoja kamera / ekran gry / inne źródła</strong><br><span style="font-size:12.5px; color:#9ca3af;">Standardowe źródła w TikTok LIVE Studio</span></div>
+            <span class="pill">Źródło TTStudio</span>
+          </div>
+          <div class="layer-bar bot">
+            <div><strong>4. Dolna warstwa — Tło (Statyczne/Dynamiczne) i Nick</strong><br><span style="font-size:12.5px; color:#9ca3af;">1080×1920 · tryb statyczny nie obciąża GPU</span></div>
+            <code>http://localhost:8765/layer-background.html</code>
+          </div>
+        </div>
+
+        <figure class="doc-figure">
+          <img src="docs/screenshots/01-overview-clock.png" alt="Ekran główny Panelu Sterowania SzopoZegar 2.0">
+          <figcaption>
+            <span><strong>Rys. 1.</strong> Panel sterowania <code>config.html</code>: po lewej podgląd na żywo wszystkich 3 warstw i przyciski kopiowania URL, po prawej zakładki konfiguracji.</span>
+            <span>Kliknij obraz, aby powiększyć</span>
+          </figcaption>
+        </figure>
+
+        <div class="callout tip">
+          <strong>Wskazówka:</strong> Nad podglądem na żywo znajduje się pasek filtrów (<code>Wszystkie 3</code>, <code>1. Ramka</code>, <code>2. Zegar</code>, <code>3. Tło</code>), który pozwala podejrzeć każdą warstwę z osobna przed dodaniem jej do sceny.
+        </div>
+      </section>
+
+      <!-- SEKCJA 3 -->
+      <section class="doc-section" id="zegar-i-radio">
+        <span class="section-tag">Rozdział 3</span>
+        <h2>Sterowanie zegarem, Przelicznik monet i Radio AI</h2>
+        <p>Zakładka <strong>Zegar i Radio</strong> jest głównym centrum dowodzenia podczas transmisji na żywo:</p>
+        <ul>
+          <li><strong>Sterowanie czasem:</strong> przyciski <code>Start / Pauza</code>, <code>Resetuj</code> oraz szybkie korekty <code>-5m</code>, <code>-1m</code>, <code>+1m</code>, <code>+5m</code> natychmiast aktualizują licznik i stan ciasta/obiektu na warstwie środkowej.</li>
+          <li><strong>Napisy na zegarze:</strong> możesz dowolnie zmieniać nagłówek nad czasem, komunikat wyświetlany przy <code>0:00</code> (np. <em>„CIASTO ZJEDZONE!”</em>) oraz opcjonalny podpis pod licznikiem.</li>
+          <li><strong>Przelicznik monet na czas:</strong>
+            <ul>
+              <li><em>Proporcjonalnie</em> — każda moneta z prezentu natychmiast dolicza proporcjonalną liczbę sekund.</li>
+              <li><em>Skarbonka</em> — zbiera mniejsze prezenty aż do osiągnięcia progu X monet (widocznego na pasku postępu pod zegarem), po czym dodaje pełny pakiet czasu.</li>
+            </ul>
+          </li>
+          <li><strong>Radio internetowe z Asystentem AI:</strong> wpisz klimat muzyki (np. <em>„spokojny lofi”</em>, <em>„synthwave gaming”</em>, <em>„jazz kawiarniany”</em>) i pozostaw zaznaczoną opcję <strong>Tylko muzyka bez praw autorskich (Royalty-Free)</strong>. Dźwięk odtwarza warstwa <code>layer-szopozegar.html</code>, raportując status na żywo (<code>Gra na żywo</code>, <code>Wstrzymano</code>, <code>Zablokowane autoplay</code>) do panelu.</li>
+        </ul>
+      </section>
+
+      <!-- SEKCJA 4 -->
+      <section class="doc-section" id="kreator-ai">
+        <span class="section-tag">Rozdział 4</span>
+        <h2>Wygląd SzopoZegara i 2-Agentowy Kreator Animacji AI (Nano Banana)</h2>
+        <p>W sekcji <strong>Wygląd i Animacja SzopoZegara</strong> (zakładka <em>Zegar i Radio</em>) znajduje się adaptacyjna lista rozwijana, która dostosowuje instrukcje i narzędzia do wybranego trybu pracy:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Opcja w liście rozwijanej</th>
+                <th>Koszt / Wymagania</th>
+                <th>Zastosowanie</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>🦝 Domyślny SzopoZegar</strong></td>
+                <td>0 zł, bez konfiguracji</td>
+                <td>Klasyczny szop, ruchoma łapka i ciasto ze śladami ugryzień — gotowy od pierwszej sekundy.</td>
+              </tr>
+              <tr>
+                <td><strong>✨ Kreator AI — Darmowy Asystent Nano Banana</strong></td>
+                <td>0 zł, zwykłe konto Google (bez klucza API)</td>
+                <td>Tworzenie własnych animacji (np. kotek jedzący ramen, smok topiący lód) z 1 arkusza 2×2 wygenerowanego za darmo w Gemini i wklejonego (<code>Ctrl+V</code>) do aplikacji.</td>
+              </tr>
+              <tr>
+                <td><strong>⚡ Kreator AI — Pełny Automat (Google AI Studio)</strong></td>
+                <td>Opcjonalny klucz z <code>aistudio.google.com/apikey</code></td>
+                <td>Przycisk pozostaje wyszarzony do momentu wpisania własnego klucza API. Po wpisaniu generuje obrazek 1 kliknięciem (z płynnym powrotem do trybu ręcznego przy limicie).</td>
+              </tr>
+              <tr>
+                <td><strong>📦 Zapisane motywy AI</strong></td>
+                <td>Zapisane lokalnie w <code>packs/</code></td>
+                <td>Natychmiastowe przełączanie między zapisanymi motywami na żywo bez przerywania odliczania ani radia, wraz z suwakami dostrojenia łapki X/Y.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Jak działa wbudowany pipeline 2 agentów (w 100% w aplikacji)</h3>
+        <ol>
+          <li><strong>Krok 1 — Agent 1 (Planista Animacji):</strong> na podstawie krótkiego opisu (lub jednego z gotowych przycisków pomysłów) dobiera tryb ubytku obiektu (<code>bite</code>, <code>drain</code>, <code>melt</code>, <code>radial</code>) oraz układa precyzyjny prompt 2×2 pod Nano Banana na jednolitym tle chromakey.</li>
+          <li><strong>Krok 2 — Post-processor 2×2 (32-bit RGBA):</strong> po wklejeniu (<code>Ctrl+V</code>) lub przeciągnięciu wygenerowanego arkusza 2×2 (albo kliknięciu <em>„Wygeneruj arkusz testowy”</em>) aplikacja sama tnie siatkę na 4 części (Postać, Ruchoma część, Podstawka, Obiekt ubywający), usuwa tło z wygładzaniem krawędzi i przycina elementy.</li>
+          <li><strong>Krok 3 — Agent 2 (Monter i Tester QA):</strong> składa plik <code>pack.json</code>, uruchamia automatyczny test <strong>5 stanów animacji</strong> w ukrytym sandboxie (ładowanie 4 PNG, brak nachodzenia na zegar, ciągłość połączenia łapki z postacią, ubytek przy 50% czasu, pauza/prezent/0:00), w razie potrzeby wykonuje do 3 iteracji auto-korekty i aktywuje zweryfikowany motyw.</li>
+        </ol>
+
+        <figure class="doc-figure">
+          <img src="docs/screenshots/02-ai-wizard.png" alt="Kreator Animacji AI z Agentem 1, wyciętymi sprite'ami 2x2 i Agentem 2 QA">
+          <figcaption>
+            <span><strong>Rys. 2.</strong> 3-krokowy Kreator Animacji AI (tryb Darmowy Asystent Nano Banana) z wygenerowanym planem, promptem 2×2 oraz 4 wyciętymi przezroczystymi grafikami PNG.</span>
+            <span>Kliknij obraz, aby powiększyć</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SEKCJA 5 -->
+      <section class="doc-section" id="alerty-prezentow">
+        <span class="section-tag">Rozdział 5</span>
+        <h2>Alerty prezentów, Kolejka FIFO, Combo i tryb „Tylko tekst”</h2>
+        <p>Zakładka <strong>Alerty</strong> kontroluje wyskakujące podziękowania wyświetlane centralnie na górnej warstwie (<code>layer-border-alerts.html</code>):</p>
+        <ul>
+          <li><strong>Włącz / Wyłącz powiadomienia:</strong> odznaczenie pola <em>„Włącz powiadomienia o prezentach na ekranie”</em> natychmiast wygasza aktywny alert i wyłącza wyświetlanie kolejnych pop-upów (sam przelicznik czasu z prezentów nadal działa w tle).</li>
+          <li><strong>Tryb wyświetlania alertu:</strong>
+            <ul>
+              <li><em>Obrazek + tekst (pełny alert)</em> — wyświetla naklejkę prezentu, aurę, odznakę combo i podpis.</li>
+              <li><em>Tylko tekst (bez obrazka prezentu)</em> — wyświetla elegancką, czytelną kartę tekstową bez grafiki prezentu, idealną do minimalistycznych układów.</li>
+            </ul>
+          </li>
+          <li><strong>Kolejka FIFO i agregacja Combo:</strong> prezenty od tego samego widza wysyłane w krótkim odstępie łączą się w jedno powiadomienie (np. <code>Róża × 10</code>), a kolejne prezenty czekają w uporządkowanej kolejce FIFO.</li>
+          <li><strong>3 poziomy intensywności:</strong> Poziom 1 (standardowy), Poziom 2 (wzmocniona aura i iskierki) oraz Poziom 3 VIP (pierścień efektowy, etykieta <em>★ MEGA PREZENT ★</em> i wydłużony czas ekspozycji).</li>
+        </ul>
+
+        <figure class="doc-figure">
+          <img src="docs/screenshots/03-alerts-vip.png" alt="Zakładka Alerty oraz podgląd alertu VIP Galaktyka na żywo">
+          <figcaption>
+            <span><strong>Rys. 3.</strong> Zakładka <strong>Alerty</strong> z przyciskami testowymi, przełącznikiem Włącz/Wyłącz, wyborem trybu (Pełny / Tylko tekst) oraz aktywnym alertem VIP w podglądzie 9:16.</span>
+            <span>Kliknij obraz, aby powiększyć</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SEKCJA 6 -->
+      <section class="doc-section" id="motywy-i-skalowanie">
+        <span class="section-tag">Rozdział 6</span>
+        <h2>Generator Motywów AI, Tło Statyczne/Dynamiczne i Swobodne Skalowanie</h2>
+        <p>Zakładka <strong>Motyw AI i Tło</strong> odpowiada za spójną oprawę wizualną wszystkich 3 warstw jednocześnie (kolory, czcionki, ramkę i tło).</p>
+
+        <h3>Graficzne motywy AI i synchronizacja krzyżowa</h3>
+        <ul>
+          <li>Wpisz własny prompt (np. <em>„świąteczna ramka”</em>, <em>„halloween dynie”</em>, <em>„sakura kwiat wiśni”</em>, <em>„cyberpunk neon”</em>) lub wybierz jeden z gotowych przycisków szybkiego wyboru.</li>
+          <li>Motywy tematyczne generują dopasowane ilustracje SVG — np. motyw <strong>🎄 Świąteczny</strong> tworzy czerwono-złoto-zieloną obwódkę, rogi z gałązkami ostrokrzewu i bombkami, padający śnieg oraz tło z girlandą i choinkami.</li>
+          <li>Przyciski <strong>Dopasuj obwódkę do tła</strong> oraz <strong>Dopasuj tło do obwódki</strong> pozwalają jednym kliknięciem zsynchronizować obie warstwy po ręcznej zmianie jednej z nich.</li>
+        </ul>
+
+        <figure class="doc-figure">
+          <img src="docs/screenshots/04-theme-christmas.png" alt="Graficzny motyw Świąteczny z choinkami, girlandą i świątecznymi narożnikami">
+          <figcaption>
+            <span><strong>Rys. 4.</strong> Wygenerowany motyw <strong>🎄 Świąteczny</strong> — dopasowane ilustracje SVG zarówno na ramce (ostrokrzew i bombki), jak i na tle (girlanda, śnieg i choinki).</span>
+            <span>Kliknij obraz, aby powiększyć</span>
+          </figcaption>
+        </figure>
+
+        <h3>Kontrola grubości obwódki, tła oraz swobodne skalowanie i Drag &amp; Drop</h3>
+        <ul>
+          <li><strong>Grubość obwódki i tryb samych elementów dynamicznych:</strong> suwak <code>Grubość obwódki (0–24px)</code> reguluje szerokość ramki. Odznaczenie pola <em>„Pokaż linię ramki”</em> (lub ustawienie <code>0px</code>) ukrywa samą linię obwódki, pozostawiając wyłącznie ozdoby narożników i animowane cząsteczki.</li>
+          <li><strong>Wydajność tła (Statyczne vs Dynamiczne):</strong> tryb <em>Statyczne</em> całkowicie wyłącza animacje CSS (0% obciążenia GPU); tryb <em>Dynamiczne</em> uruchamia płynny ruch tła.</li>
+          <li><strong>Swobodne skalowanie ramki i tła (8 kierunków + wymiary px):</strong> na pasku nad podglądem wybierz <code>📐 Skaluj ramkę</code> lub <code>🖼️ Skaluj tło</code> — możesz rozciągać element poziomo, pionowo, po przekątnej albo wpisać dokładne wymiary w polach <code>Szerokość / Wysokość / X / Y</code>. Gdy powiększysz element ponad <code>1080×1920</code>, <strong>podgląd automatycznie się oddala</strong>, dzięki czemu wszystkie 8 uchwytów zawsze pozostają dostępne.</li>
+          <li><strong>Przeciąganie nazwy streamera (Drag &amp; Drop):</strong> kliknij <code>🏷️ Przesuń nick</code> i przeciągnij etykietę z nazwą streamera w dowolne miejsce na tle.</li>
+        </ul>
+
+        <figure class="doc-figure">
+          <img src="docs/screenshots/05-layout-editor.png" alt="Aktywny edytor skalowania ramki z 8 uchwytami na podglądzie">
+          <figcaption>
+            <span><strong>Rys. 5.</strong> Aktywne narzędzie <strong>📐 Skaluj ramkę</strong> z 8 uchwytami (poziom/pion/przekątna), etykietą bieżącego rozmiaru oraz polami liczbowymi w panelu po prawej.</span>
+            <span>Kliknij obraz, aby powiększyć</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SEKCJA 7 -->
+      <section class="doc-section" id="tikfinity-backup">
+        <span class="section-tag">Rozdział 7</span>
+        <h2>Integracja z TikFinity i Kopia zapasowa</h2>
+        <p>Aby prezenty wysyłane przez widzów podczas transmisji TikTok LIVE automatycznie dodawały czas i wyzwalały alerty podziękowań:</p>
+        <ol>
+          <li>Pobierz i uruchom darmową aplikację <a href="https://tikfinity.zerody.one/" target="_blank" rel="noopener">TikFinity Desktop</a>, a następnie połącz w niej swoje konto TikTok.</li>
+          <li>W zakładce <strong>TikFinity</strong> pozostaw domyślny adres WebSocket <code>ws://localhost:21213/</code> i zaznaczoną opcję <em>„Czekaj na koniec combo”</em>.</li>
+          <li>Gdy transmisja wystartuje, wskaźnik w prawym górnym rogu zmieni się na zielony <strong>TikFinity: Połączono</strong>.</li>
+        </ol>
+        <p>W tej samej zakładce możesz w każdej chwili pobrać pełną kopię ustawień (<code>Pobierz JSON</code>), wczytać ją na innym komputerze (<code>Wczytaj JSON</code>) lub przywrócić wartości fabryczne.</p>
+
+        <figure class="doc-figure">
+          <img src="docs/screenshots/06-tikfinity-backup.png" alt="Zakładka TikFinity oraz Kopia zapasowa JSON">
+          <figcaption>
+            <span><strong>Rys. 6.</strong> Konfiguracja połączenia WebSocket z TikFinity oraz narzędzia eksportu, importu i resetu konfiguracji JSON.</span>
+            <span>Kliknij obraz, aby powiększyć</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SEKCJA 8 -->
+      <section class="doc-section" id="troubleshooting">
+        <span class="section-tag">Rozdział 8</span>
+        <h2>Rozwiązywanie problemów (FAQ)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Problem / Objaw</th>
+                <th>Najczęstsza przyczyna</th>
+                <th>Rozwiązanie</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>TikTok LIVE Studio odrzuca adres <code>http://localhost:8765/...</code></td>
+                <td>Część wersji TTStudio wymaga adresu numerycznego IP zamiast słowa <code>localhost</code>.</td>
+                <td>Zamień <code>localhost</code> na <code>127.0.0.1</code> (np. <code>http://127.0.0.1:8765/layer-szopozegar.html</code>).</td>
+              </tr>
+              <tr>
+                <td>Status radia pokazuje <strong>Zablokowane autoplay</strong></td>
+                <td>Przeglądarka wbudowana w TikTok LIVE Studio / OBS wymaga jednorazowego kliknięcia źródła przed odtworzeniem dźwięku.</td>
+                <td>Użyj opcji <em>Interakcja</em> na źródle <code>layer-szopozegar.html</code> w TTStudio/OBS i kliknij raz wewnątrz okna albo kliknij ponownie „Włącz radio” w panelu.</td>
+              </tr>
+              <tr>
+                <td>Zmiany w <code>config.html</code> nie pojawiają się w TikTok LIVE Studio</td>
+                <td>Zamknięte okno lokalnego serwera w tle.</td>
+                <td>Uruchom ponownie <code>Uruchom_Zegar.bat</code> (Windows) lub <code>Uruchom_Zegar.sh</code> (Linux) i nie zamykaj okna konsoli podczas streama.</td>
+              </tr>
+              <tr>
+                <td>Ramka lub tło zostały powiększone zbyt mocno</td>
+                <td>Wpisanie dużej rozdzielczości lub przesunięcie poza kadr <code>1080×1920</code>.</td>
+                <td>Podgląd automatycznie się oddali, abyś mógł chwycić uchwyty, lub kliknij przycisk <strong>Reset 1080×1920</strong> w zakładce <em>Motyw AI i Tło</em>.</td>
+              </tr>
+              <tr>
+                <td>Brak klucza API do Google AI Studio w Kreatorze Animacji</td>
+                <td>Tryb automatyczny API jest opcjonalny i wyszarzony bez klucza.</td>
+                <td>Wybierz z listy rozwijanej <strong>✨ Kreator AI — Darmowy Asystent Nano Banana (0 zł)</strong> — działa całkowicie za darmo bez żadnego klucza API.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="doc-footer">
+    <span>SzopoZegar 2.0 — Dokumentacja Użytkownika (wersja 2.0 Alpha 2)</span>
+    <span>Repozytorium: <a href="https://github.com/mtr83/SzopoZegarTikTok" target="_blank" rel="noopener">github.com/mtr83/SzopoZegarTikTok</a></span>
+  </footer>
+
+  <!-- Full-screen image lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Powiększony zrzut ekranu">
+    <img id="lightbox-img" src="" alt="Powiększony zrzut ekranu">
+  </div>
+
+  <script>
+    (function () {
+      const lb = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      document.querySelectorAll('figure.doc-figure img').forEach((img) => {
+        img.addEventListener('click', () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lb.classList.add('open');
+        });
+      });
+      lb.addEventListener('click', () => lb.classList.remove('open'));
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') lb.classList.remove('open');
+      });
+    })();
+  </script>
+</body>
+</html>
