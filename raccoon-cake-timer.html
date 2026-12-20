@@ -8,14 +8,24 @@
   @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
 
   :root {
-    --widget-scale: 1;
+    --widget-scale: 0.9;
     --timer-bg-top: #ff7eb3;
     --timer-bg-bottom: #ff477e;
     --timer-shadow: #b81d4c;
     --timer-label-color: #fff3b0;
     --timer-text-color: #ffffff;
-    --ty-size: 145px;
+    --ty-size: 165px;
     --ty-duration: 3000ms;
+    --theme-primary: #ff7eb3;
+    --theme-secondary: #ff477e;
+    --theme-accent: #fff3b0;
+    --theme-stroke: #591632;
+    --frame-thickness: 8px;
+    --frame-radius: 24px;
+    --frame-inset: 10px;
+    --frame-glow: 18px;
+    --widget-x: 50%;
+    --widget-y: 78%;
   }
 
   * {
@@ -75,6 +85,238 @@
     body.config-open #overlay-viewport {
       padding-right: 472px;
     }
+  }
+
+  /* Full-screen overlay canvas (100% in live stream; can preview 9:16 or 16:9 while configuring) */
+  #overlay-canvas {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    transition: width 0.25s ease, height 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  body.config-open #overlay-canvas.preview-9-16 {
+    height: calc(100vh - 36px);
+    width: calc((100vh - 36px) * 9 / 16);
+    max-width: calc(100% - 28px);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28), 0 18px 48px rgba(0, 0, 0, 0.55);
+    border-radius: 14px;
+  }
+
+  body.config-open #overlay-canvas.preview-16-9 {
+    width: calc(100% - 36px);
+    max-width: calc((100vh - 36px) * 16 / 9);
+    aspect-ratio: 16 / 9;
+    height: auto;
+    max-height: calc(100vh - 36px);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28), 0 18px 48px rgba(0, 0, 0, 0.55);
+    border-radius: 14px;
+  }
+
+  /* ==================== FULL-SCREEN ANIMATED FRAME / BORDER (2.0) ==================== */
+  #screen-frame-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: transparent;
+  }
+
+  #screen-frame-layer.frame-hidden {
+    display: none;
+  }
+
+  #frame-border-ring {
+    position: absolute;
+    inset: var(--frame-inset);
+    border-radius: var(--frame-radius);
+    padding: var(--frame-thickness);
+    background: linear-gradient(135deg, var(--theme-primary), var(--theme-secondary), var(--theme-accent), var(--theme-primary));
+    background-size: 300% 300%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    box-shadow:
+      0 0 var(--frame-glow) var(--theme-primary),
+      inset 0 0 calc(var(--frame-glow) * 0.7) var(--theme-secondary);
+    transition: border-radius 0.25s ease, inset 0.25s ease, padding 0.25s ease, filter 0.25s ease;
+  }
+
+  #screen-frame-layer.frame-animated #frame-border-ring {
+    animation: frameGradientFlow 6s ease-in-out infinite;
+  }
+
+  @keyframes frameGradientFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  #screen-frame-layer.frame-gift-pulse #frame-border-ring {
+    filter: brightness(1.45) drop-shadow(0 0 18px var(--theme-accent));
+  }
+
+  /* Style-specific frame refinements */
+  #screen-frame-layer.style-cyber-hud #frame-border-ring {
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--theme-primary), var(--theme-secondary), var(--theme-accent), var(--theme-primary));
+    background-size: 300% 300%;
+  }
+
+  #screen-frame-layer.style-minimal-glass #frame-border-ring {
+    opacity: 0.85;
+    box-shadow: 0 0 calc(var(--frame-glow) * 0.5) var(--theme-primary);
+  }
+
+  #screen-frame-layer.style-royal-gold #frame-border-ring {
+    box-shadow:
+      0 0 var(--frame-glow) var(--theme-accent),
+      inset 0 0 10px rgba(255, 215, 0, 0.5);
+  }
+
+  #frame-inner-line {
+    position: absolute;
+    inset: calc(var(--frame-inset) + var(--frame-thickness) + 4px);
+    border-radius: max(0px, calc(var(--frame-radius) - 6px));
+    border: 1.5px solid var(--theme-accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  #screen-frame-layer.style-royal-gold #frame-inner-line,
+  #screen-frame-layer.style-kawaii-sparkle #frame-inner-line,
+  #screen-frame-layer.style-cozy-forest #frame-inner-line {
+    opacity: 0.45;
+  }
+
+  #frame-corners-layer {
+    position: absolute;
+    inset: var(--frame-inset);
+    pointer-events: none;
+  }
+
+  .frame-corner {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    pointer-events: none;
+    filter: drop-shadow(0 0 8px var(--theme-primary));
+  }
+
+  .frame-corner.tl { top: -6px; left: -6px; }
+  .frame-corner.tr { top: -6px; right: -6px; transform: scaleX(-1); }
+  .frame-corner.bl { bottom: -6px; left: -6px; transform: scaleY(-1); }
+  .frame-corner.br { bottom: -6px; right: -6px; transform: scale(-1, -1); }
+
+  #frame-particles {
+    position: absolute;
+    inset: var(--frame-inset);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .frame-particle {
+    position: absolute;
+    font-size: 16px;
+    opacity: 0;
+    filter: drop-shadow(0 0 6px var(--theme-accent));
+    animation: particleFloat var(--p-dur, 5s) ease-in-out var(--p-delay, 0s) infinite;
+  }
+
+  @keyframes particleFloat {
+    0%, 100% { opacity: 0; transform: translateY(6px) scale(0.7) rotate(0deg); }
+    35%, 65% { opacity: 0.92; transform: translateY(-6px) scale(1.1) rotate(12deg); }
+  }
+
+  #frame-badge {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--theme-primary), var(--theme-secondary));
+    border: 2px solid #ffffff;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 12px var(--theme-primary);
+    white-space: nowrap;
+    display: none;
+    z-index: 8;
+  }
+
+  #frame-badge.pos-top {
+    top: calc(var(--frame-inset) - 4px);
+  }
+
+  #frame-badge.pos-bottom {
+    bottom: calc(var(--frame-inset) - 4px);
+  }
+
+  /* Snap guide hairlines shown only while dragging widget */
+  .snap-guide {
+    position: absolute;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+    background: rgba(255, 126, 179, 0.75);
+  }
+  .snap-guide.v { width: 1.5px; top: 0; bottom: 0; left: 50%; }
+  .snap-guide.h { height: 1.5px; left: 0; right: 0; top: 50%; }
+  .snap-guide.active { display: block; }
+
+  /* ==================== FREELY POSITIONABLE SZOPOZEGAR WIDGET ==================== */
+  #widget-positioner {
+    position: absolute;
+    left: var(--widget-x);
+    top: var(--widget-y);
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    background: transparent;
+    transition: left 0.12s ease-out, top 0.12s ease-out;
+  }
+
+  #widget-positioner.dragging {
+    transition: none;
+    cursor: grabbing !important;
+  }
+
+  body.config-open #widget-positioner {
+    cursor: grab;
+  }
+
+  body.config-open #widget-positioner:hover #widget-container {
+    outline: 2px dashed rgba(255, 126, 179, 0.75);
+    outline-offset: 8px;
+    border-radius: 20px;
+  }
+
+  #drag-coord-badge {
+    position: absolute;
+    top: -32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(16, 18, 30, 0.9);
+    color: #fde68a;
+    border: 1px solid rgba(255, 126, 179, 0.6);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    display: none;
+    z-index: 25;
+  }
+
+  #widget-positioner.dragging #drag-coord-badge {
+    display: block;
   }
 
   #widget-scaler {
@@ -207,11 +449,11 @@
     animation-play-state: paused;
   }
 
-  /* ==================== THANK-YOU IMAGE POP-IN LAYER ==================== */
+  /* ==================== CENTRAL SCREEN THANK-YOU LAYER (2.0) ==================== */
   #thankyou-anchor {
     position: absolute;
     pointer-events: none;
-    z-index: 30;
+    z-index: 40;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -219,37 +461,73 @@
     background: transparent;
   }
 
-  /* Placement presets */
-  #thankyou-anchor.pos-top {
+  /* Screen-level central placements (independent of SzopoZegar position!) */
+  #thankyou-anchor.pos-screen-center {
     left: 50%;
-    bottom: calc(100% - 16px);
-    transform: translateX(-50%);
+    top: 46%;
+    transform: translate(-50%, -50%);
+  }
+
+  #thankyou-anchor.pos-screen-top {
+    left: 50%;
+    top: 18%;
+    transform: translate(-50%, -50%);
+  }
+
+  #thankyou-anchor.pos-screen-bottom {
+    left: 50%;
+    top: 78%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Legacy / widget-relative fallback placements */
+  #thankyou-anchor.pos-top,
+  #thankyou-anchor.pos-widget-top {
+    left: var(--widget-x);
+    top: max(16%, calc(var(--widget-y) - 24%));
+    transform: translate(-50%, -50%);
   }
 
   #thankyou-anchor.pos-center {
     left: 50%;
-    top: 42%;
+    top: 46%;
     transform: translate(-50%, -50%);
   }
 
   #thankyou-anchor.pos-right {
-    left: calc(100% - 14px);
-    top: 42%;
-    transform: translateY(-50%);
+    left: 74%;
+    top: 46%;
+    transform: translate(-50%, -50%);
   }
 
   #thankyou-anchor.pos-left {
-    right: calc(100% - 14px);
-    top: 42%;
-    transform: translateY(-50%);
+    left: 26%;
+    top: 46%;
+    transform: translate(-50%, -50%);
   }
 
   .thankyou-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     background: transparent;
+    pointer-events: none;
+  }
+
+  .thankyou-aura {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: calc(var(--ty-size) * 1.45);
+    height: calc(var(--ty-size) * 1.45);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--theme-primary) 0%, var(--theme-secondary) 35%, transparent 72%);
+    opacity: 0.42;
+    filter: blur(18px);
+    z-index: -1;
     pointer-events: none;
   }
 
@@ -260,28 +538,28 @@
     display: block;
     background: transparent;
     image-rendering: auto;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.42));
     animation: tyGentleBob 1.5s ease-in-out infinite;
   }
 
   @keyframes tyGentleBob {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-5px); }
+    50% { transform: translateY(-6px); }
   }
 
   .thankyou-caption {
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 700;
-    color: #fff6c2;
+    color: var(--theme-accent);
     text-align: center;
     white-space: nowrap;
-    padding: 2px 10px;
+    padding: 2px 12px;
     background: transparent;
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
-    -webkit-text-stroke: 4.5px #591632;
+    -webkit-text-stroke: 5px var(--theme-stroke);
     paint-order: stroke fill;
-    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
   }
 
   /* Entrance & Exit Motion Keyframes (kept at 1:1 native text resolution — no blurry scale rasterization) */
@@ -709,8 +987,8 @@
 
   .cfg-tabs {
     display: flex;
-    gap: 4px;
-    padding: 8px 12px;
+    gap: 3px;
+    padding: 7px 10px;
     background: rgba(255, 255, 255, 0.03);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
@@ -720,13 +998,60 @@
     border: none;
     background: transparent;
     color: #9ca3af;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
-    padding: 7px 4px;
+    padding: 7px 3px;
     border-radius: 8px;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
     white-space: nowrap;
+  }
+
+  /* 3x3 position anchor grid */
+  .pos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .pos-btn {
+    padding: 7px 4px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .pos-btn:hover {
+    background: rgba(255, 71, 126, 0.25);
+    border-color: #ff7eb3;
+  }
+
+  .pos-btn.active {
+    background: linear-gradient(135deg, #ff7eb3, #ff477e);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  .palette-swatches {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .swatch-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    display: inline-block;
   }
 
   .cfg-tab:hover {
@@ -1218,49 +1543,73 @@
 <body>
 
 <div id="overlay-viewport">
-  <div id="widget-scaler">
-    <div id="widget-container">
-      <!-- THANK-YOU TRANSPARENT IMAGE POP-IN ANCHOR -->
-      <div id="thankyou-anchor" class="pos-top" aria-live="polite"></div>
+  <div id="overlay-canvas">
+    <!-- FULL-SCREEN ANIMATED STREAM FRAME / BORDER (2.0) -->
+    <div id="screen-frame-layer" class="style-neon-glow frame-animated" aria-hidden="true">
+      <div id="frame-border-ring"></div>
+      <div id="frame-inner-line"></div>
+      <div id="frame-corners-layer">
+        <div class="frame-corner tl" id="corner-tl"></div>
+        <div class="frame-corner tr" id="corner-tr"></div>
+        <div class="frame-corner bl" id="corner-bl"></div>
+        <div class="frame-corner br" id="corner-br"></div>
+      </div>
+      <div id="frame-particles"></div>
+      <div id="frame-badge" class="pos-top"></div>
+    </div>
 
-      <!-- SVG CLIP-PATH FOR SMOOTH BITE-MARK CAKE DISAPPEARING -->
-      <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
-        <defs>
-          <clipPath id="cake-bite-clip" clipPathUnits="objectBoundingBox">
-            <path id="cake-bite-path" d="M 0 0 L 1 0 L 1 1 L 0 1 Z"></path>
-          </clipPath>
-        </defs>
-      </svg>
+    <!-- DRAG SNAP GUIDES (visible only while dragging widget in config mode) -->
+    <div id="snap-v" class="snap-guide v"></div>
+    <div id="snap-h" class="snap-guide h"></div>
 
-      <!-- ALIGNED CHARACTER STAGE -->
-      <div id="stage">
-        <!-- RACCOON IN HOLLOW LOG + REACHING PAW ATTACHED TO FRONT HOLLOW SHOULDER -->
-        <div id="raccoon-wrap">
-          <img id="raccoon-img" class="art-img" src="raccoon.png" alt="Szop">
-          <div id="paw-wrap">
-            <img id="paw-img" class="art-img" src="paw.png" alt="Łapka">
+    <!-- CENTRAL SCREEN THANK-YOU STAGE (decoupled from SzopoZegar position!) -->
+    <div id="thankyou-anchor" class="pos-screen-center" aria-live="polite"></div>
+
+    <!-- FREELY POSITIONABLE & DRAGGABLE SZOPOZEGAR WIDGET -->
+    <div id="widget-positioner">
+      <div id="drag-coord-badge">X: 50% · Y: 78%</div>
+      <div id="widget-scaler">
+        <div id="widget-container">
+          <!-- SVG CLIP-PATH FOR SMOOTH BITE-MARK CAKE DISAPPEARING -->
+          <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+            <defs>
+              <clipPath id="cake-bite-clip" clipPathUnits="objectBoundingBox">
+                <path id="cake-bite-path" d="M 0 0 L 1 0 L 1 1 L 0 1 Z"></path>
+              </clipPath>
+            </defs>
+          </svg>
+
+          <!-- ALIGNED CHARACTER STAGE -->
+          <div id="stage">
+            <!-- RACCOON IN HOLLOW LOG + REACHING PAW ATTACHED TO FRONT HOLLOW SHOULDER -->
+            <div id="raccoon-wrap">
+              <img id="raccoon-img" class="art-img" src="raccoon.png" alt="Szop">
+              <div id="paw-wrap">
+                <img id="paw-img" class="art-img" src="paw.png" alt="Łapka">
+              </div>
+            </div>
+
+            <!-- STRAWBERRY CAKE: INTACT CERAMIC PLATE + SMOOTHLY EATEN CAKE BODY -->
+            <div id="cake-shadow">
+              <img id="cake-plate-img" class="art-img" src="cake-plate.png" alt="Talerzyk">
+              <div id="cake-wrap">
+                <img id="cake-img" class="art-img" src="cake-body.png" alt="Ciasto">
+              </div>
+            </div>
           </div>
-        </div>
 
-        <!-- STRAWBERRY CAKE: INTACT CERAMIC PLATE + SMOOTHLY EATEN CAKE BODY -->
-        <div id="cake-shadow">
-          <img id="cake-plate-img" class="art-img" src="cake-plate.png" alt="Talerzyk">
-          <div id="cake-wrap">
-            <img id="cake-img" class="art-img" src="cake-body.png" alt="Ciasto">
+          <!-- COUNTDOWN TIMER -->
+          <div id="timer-box">
+            <div id="status-label">Pozostały czas ciasta</div>
+            <div id="timer">10:00</div>
           </div>
+
+          <div id="subtitle-label"></div>
+          <div id="coin-bank-pill"></div>
+          <div id="radio-onscreen-pill"></div>
+          <div id="error-msg"></div>
         </div>
       </div>
-
-      <!-- COUNTDOWN TIMER -->
-      <div id="timer-box">
-        <div id="status-label">Pozostały czas ciasta</div>
-        <div id="timer">10:00</div>
-      </div>
-
-      <div id="subtitle-label"></div>
-      <div id="coin-bank-pill"></div>
-      <div id="radio-onscreen-pill"></div>
-      <div id="error-msg"></div>
     </div>
   </div>
 </div>
@@ -1286,14 +1635,15 @@
 <aside id="config-panel" aria-label="Konfiguracja nakładki">
   <div class="cfg-header">
     <div class="cfg-title-group">
-      <h2>Konfiguracja zegara</h2>
+      <h2>SzopoZegar 2.0</h2>
       <span id="ws-status" class="ws-badge">Rozłączono</span>
     </div>
     <button id="cfg-close-btn" class="cfg-close" type="button" title="Zamknij (Esc)">&times;</button>
   </div>
 
   <div class="cfg-tabs" role="tablist">
-    <button class="cfg-tab active" data-tab="tab-timer" type="button">Czas i tekst</button>
+    <button class="cfg-tab active" data-tab="tab-timer" type="button">Zegar</button>
+    <button class="cfg-tab" data-tab="tab-theme" type="button">Motyw AI</button>
     <button class="cfg-tab" data-tab="tab-coins" type="button">Monety</button>
     <button class="cfg-tab" data-tab="tab-presents" type="button">Prezenty</button>
     <button class="cfg-tab" data-tab="tab-radio" type="button">Radio</button>
@@ -1393,6 +1743,7 @@
           <div class="field" style="margin:0;">
             <label for="sel-theme">Motyw zegara</label>
             <select id="sel-theme">
+              <option value="ai">Motyw AI (z zakładki Motyw AI)</option>
               <option value="pink">Truskawkowy róż</option>
               <option value="purple">Jagodowy fiolet</option>
               <option value="gold">Miodowe złoto</option>
@@ -1407,8 +1758,8 @@
         </div>
 
         <div class="field">
-          <label for="inp-scale">Skala nakładki: <span id="lbl-scale">100%</span></label>
-          <input id="inp-scale" type="range" min="50" max="150" step="5" value="100">
+          <label for="inp-scale">Skala nakładki: <span id="lbl-scale">90%</span></label>
+          <input id="inp-scale" type="range" min="35" max="150" step="5" value="90">
         </div>
 
         <div class="field">
@@ -1437,7 +1788,173 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 2: MONETY I PRZELICZNIK ==================== -->
+    <!-- ==================== TAB 2: MOTYW AI, OBWÓDKA I POZYCJA (2.0) ==================== -->
+    <div id="tab-theme" class="tab-pane">
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">&#10024; Generator motywu i obwódki ekranu (AI)</h3>
+        <div class="field">
+          <label for="inp-theme-prompt">Opisz styl swojego streama (kolory, klimat, ozdoby):</label>
+          <input id="inp-theme-prompt" type="text" placeholder="np. cyberpunk neonowy fiolet i turkus, przytulny las jesienny, słodki kawaii róż...">
+        </div>
+
+        <div class="radio-mood-chips">
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="cyberpunk neonowy fiolet i turkus gaming">&#9889; Cyber Neon</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="słodki pastelowy różowy kawaii z serduszkami i gwiazdkami">&#127800; Kawaii Róż</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="przytulny las jesienny ciepłe złoto i zieleń liście">&#127794; Przytulny Las</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="luksusowy złoty czarny glamour VIP diamenty">&#128081; Złoty VIP</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="zimowy mroźny lód błękit białe śnieżynki">&#10052;&#65039; Zimowy Lód</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="ognisty lawa czerwień pomarańcz energia gaming">&#128293; Ognisty Gaming</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="kosmos galaktyka granat fiolet gwiazdy">&#127756; Kosmos</button>
+          <button type="button" class="mood-chip theme-chip" data-theme-prompt="mroczny halloween fiolet i pomarańcz">&#127875; Halloween</button>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
+          <button id="btn-gen-theme" class="btn btn-primary" type="button" style="flex:1.6;">&#10024; Generuj motyw i obwódkę</button>
+          <button id="btn-gen-variation" class="btn" type="button" style="flex:0.8;" title="Wylosuj wariację dla tego prompta">&#127922; Wariacja</button>
+        </div>
+
+        <div id="theme-ai-summary" class="radio-ai-summary" style="margin-top:9px; margin-bottom:0;"></div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Obwódka ekranu (Overlay Frame)</h3>
+        <label class="checkbox-row" style="margin-top:0; margin-bottom:8px;">
+          <input id="chk-frame-enabled" type="checkbox" checked>
+          <span><strong>Pokaż obwódkę wokół ekranu transmisji</strong></span>
+        </label>
+
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="sel-frame-style">Styl obwódki</label>
+            <select id="sel-frame-style">
+              <option value="neon-glow">Neonowy blask</option>
+              <option value="cyber-hud">Cyber HUD (Gaming)</option>
+              <option value="cozy-forest">Przytulny las (Szop)</option>
+              <option value="kawaii-sparkle">Kawaii (Słodki)</option>
+              <option value="royal-gold">Złoty VIP</option>
+              <option value="ice-crystal">Zimowy kryształ</option>
+              <option value="fire-ember">Ognista energia</option>
+              <option value="minimal-glass">Minimalistyczny</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="sel-frame-motif">Ozdoby narożników</label>
+            <select id="sel-frame-motif">
+              <option value="auto">Automatyczne (z stylu)</option>
+              <option value="cyber">Narożniki Cyber</option>
+              <option value="stars">Gwiazdki</option>
+              <option value="hearts">Serduszka</option>
+              <option value="leaves">Liście lasu</option>
+              <option value="snowflakes">Śnieżynki</option>
+              <option value="diamonds">Diamenty VIP</option>
+              <option value="flames">Płomienie</option>
+              <option value="none">Brak ozdób</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-frame-thick">Grubość: <span id="lbl-frame-thick">8px</span></label>
+            <input id="inp-frame-thick" type="range" min="2" max="22" step="1" value="8">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="inp-frame-radius">Zaokrąglenie: <span id="lbl-frame-radius">24px</span></label>
+            <input id="inp-frame-radius" type="range" min="0" max="44" step="2" value="24">
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-frame-inset">Margines: <span id="lbl-frame-inset">10px</span></label>
+            <input id="inp-frame-inset" type="range" min="0" max="32" step="2" value="10">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="inp-frame-glow">Poświata (Glow): <span id="lbl-frame-glow">18px</span></label>
+            <input id="inp-frame-glow" type="range" min="0" max="40" step="2" value="18">
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-col-primary">Kolor 1</label>
+            <input id="inp-col-primary" type="color" value="#ff7eb3" style="width:100%;">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="inp-col-secondary">Kolor 2</label>
+            <input id="inp-col-secondary" type="color" value="#ff477e" style="width:100%;">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="inp-col-accent">Akcent</label>
+            <input id="inp-col-accent" type="color" value="#fff3b0" style="width:100%;">
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="chk-frame-anim" type="checkbox" checked>
+          <span>Animacja obwódki (płynny blask + błysk na prezent)</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="chk-frame-particles" type="checkbox" checked>
+          <span>Animowane drobinki wzdłuż ramki</span>
+        </label>
+
+        <div class="row" style="margin-top:8px;">
+          <div class="field" style="margin:0; flex:1.5;">
+            <label for="inp-frame-badge">Napis na ramce (opcjonalnie)</label>
+            <input id="inp-frame-badge" type="text" placeholder="np. 🔴 LIVE · @twojanazwa">
+          </div>
+          <div class="field" style="margin:0; flex:0.7;">
+            <label for="sel-frame-badge-pos">Pozycja</label>
+            <select id="sel-frame-badge-pos">
+              <option value="top">Góra</option>
+              <option value="bottom">Dół</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="cfg-section">
+        <h3 class="cfg-section-title">Pozycja SzopoZegara na ekranie</h3>
+        <div class="field-hint" style="margin-top:0; margin-bottom:8px;">
+          &#128161; Możesz <strong>chwycić szopa myszką na podglądzie i przeciągnąć</strong> w dowolne miejsce lub wybrać szybki punkt poniżej:
+        </div>
+
+        <div class="pos-grid" id="pos-grid">
+          <button type="button" class="pos-btn" data-pos="22,24">&#8598; Góra-L</button>
+          <button type="button" class="pos-btn" data-pos="50,24">&#8593; Góra</button>
+          <button type="button" class="pos-btn" data-pos="78,24">&#8599; Góra-P</button>
+          <button type="button" class="pos-btn" data-pos="22,50">&#8592; Lewo</button>
+          <button type="button" class="pos-btn" data-pos="50,50">&#9679; Środek</button>
+          <button type="button" class="pos-btn" data-pos="78,50">&#8594; Prawo</button>
+          <button type="button" class="pos-btn" data-pos="22,74">&#8601; Dół-L</button>
+          <button type="button" class="pos-btn" data-pos="50,74">&#8595; Dół</button>
+          <button type="button" class="pos-btn" data-pos="78,74">&#8600; Dół-P</button>
+        </div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="inp-pos-x">Pozycja X: <span id="lbl-pos-x">50%</span></label>
+            <input id="inp-pos-x" type="range" min="5" max="95" step="1" value="50">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="inp-pos-y">Pozycja Y: <span id="lbl-pos-y">78%</span></label>
+            <input id="inp-pos-y" type="range" min="8" max="92" step="1" value="78">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="sel-preview-ratio">Podgląd proporcji ekranu (tylko w konfiguracji)</label>
+          <select id="sel-preview-ratio">
+            <option value="full">Pełne okno (Auto)</option>
+            <option value="9-16">TikTok Pionowy (9:16 — telefon)</option>
+            <option value="16-9">Poziomy (16:9 — komputer / gry)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: MONETY I PRZELICZNIK ==================== -->
     <div id="tab-coins" class="tab-pane">
       <div class="cfg-section">
         <h3 class="cfg-section-title">Przelicznik monet na czas</h3>
@@ -1510,10 +2027,12 @@
           <div class="field" style="margin:0;">
             <label for="sel-ty-pos">Pozycja na ekranie</label>
             <select id="sel-ty-pos">
-              <option value="top">Góra środek (nad sceną)</option>
-              <option value="right">Po prawej od ciasta</option>
-              <option value="left">Po lewej od szopa</option>
-              <option value="center">Środek nad sceną</option>
+              <option value="screen-center">Środek ekranu (centralnie)</option>
+              <option value="screen-top">Góra ekranu (centralnie)</option>
+              <option value="screen-bottom">Dół ekranu (centralnie)</option>
+              <option value="widget-top">Nad SzopoZegarem</option>
+              <option value="left">Po lewej stronie ekranu</option>
+              <option value="right">Po prawej stronie ekranu</option>
             </select>
           </div>
           <div class="field" style="margin:0;">
@@ -1801,9 +2320,32 @@
       showFloatingAlert: true,
       theme: 'pink',
       customColor: '#ff477e',
-      widgetScale: 100,
+      widgetScale: 80,
+      widgetPosX: 50,
+      widgetPosY: 74,
       debugMode: false,
       autoStartOnSavedConfig: false,
+
+      // SzopoZegar 2.0: Full-screen frame & AI-generated theme
+      overlayTheme: {
+        enabled: true,
+        style: 'neon-glow',
+        motif: 'auto',
+        primary: '#ff7eb3',
+        secondary: '#ff477e',
+        accent: '#fff3b0',
+        stroke: '#591632',
+        thickness: 8,
+        radius: 24,
+        inset: 10,
+        glow: 18,
+        animated: true,
+        particles: true,
+        badgeText: '',
+        badgePos: 'top',
+        lastPrompt: '',
+        name: 'Truskawkowy Neon'
+      },
 
       // Coin-based time addition: S seconds for every X coins
       secondsPerStep: 15,
@@ -1812,11 +2354,11 @@
       maxAddPerGift: 0,
       showCoinBank: true,
 
-      // Thank-you image display settings
-      tyPosition: 'top', // 'top' | 'right' | 'left' | 'center'
-      tyMotion: 'slide-right', // 'slide-right' | 'slide-left' | 'pop-bottom' | 'drop-top' | 'zoom-bounce'
+      // Thank-you image display settings (2.0 defaults to central screen!)
+      tyPosition: 'screen-center', // 'screen-center' | 'screen-top' | 'screen-bottom' | 'widget-top' | 'left' | 'right'
+      tyMotion: 'zoom-bounce', // 'slide-right' | 'slide-left' | 'pop-bottom' | 'drop-top' | 'zoom-bounce'
       tyDurationSec: 3.0,
-      tySizePx: 145,
+      tySizePx: 165,
       autoStripBg: true,
       bgTolerance: 34,
 
@@ -2561,33 +3103,209 @@
     return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
   }
 
-  // ==================== APPLY VISUALS & THEME ====================
+  // ==================== APPLY VISUALS, FULL-SCREEN FRAME & 2.0 THEME ====================
   const THEMES = {
-    pink:   { top: '#ff7eb3', bottom: '#ff477e', shadow: '#b81d4c', label: '#fff3b0' },
-    purple: { top: '#b185ff', bottom: '#7c3aed', shadow: '#4c1d95', label: '#fef08a' },
-    gold:   { top: '#fcd34d', bottom: '#f59e0b', shadow: '#b45309', label: '#ffffff' },
-    mint:   { top: '#5eead4', bottom: '#10b981', shadow: '#047857', label: '#fef9c3' }
+    pink:   { top: '#ff7eb3', bottom: '#ff477e', shadow: '#b81d4c', label: '#fff3b0', stroke: '#591632' },
+    purple: { top: '#b185ff', bottom: '#7c3aed', shadow: '#4c1d95', label: '#fef08a', stroke: '#2e1065' },
+    gold:   { top: '#fcd34d', bottom: '#f59e0b', shadow: '#b45309', label: '#ffffff', stroke: '#5c2d06' },
+    mint:   { top: '#5eead4', bottom: '#10b981', shadow: '#047857', label: '#fef9c3', stroke: '#064e3b' }
   };
+
+  function ensureOverlayTheme() {
+    if (!config.overlayTheme || typeof config.overlayTheme !== 'object') {
+      config.overlayTheme = createDefaultConfig().overlayTheme;
+    }
+    return config.overlayTheme;
+  }
+
+  function resolveMotif(style, motif) {
+    if (motif && motif !== 'auto') return motif;
+    const map = {
+      'neon-glow': 'stars',
+      'cyber-hud': 'cyber',
+      'cozy-forest': 'leaves',
+      'kawaii-sparkle': 'hearts',
+      'royal-gold': 'diamonds',
+      'ice-crystal': 'snowflakes',
+      'fire-ember': 'flames',
+      'minimal-glass': 'none'
+    };
+    return map[style] || 'stars';
+  }
+
+  function buildCornerSvg(motif, primary, secondary, accent) {
+    if (motif === 'none') return '';
+    if (motif === 'cyber') {
+      return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+        <path d="M4 44 L4 12 L12 4 L44 4" stroke="${accent}" stroke-width="4" stroke-linecap="square"/>
+        <path d="M12 36 L12 18 L18 12 L36 12" stroke="${primary}" stroke-width="2.5"/>
+        <polygon points="4,4 16,4 4,16" fill="${secondary}"/>
+        <circle cx="48" cy="4" r="3" fill="${accent}"/>
+        <circle cx="4" cy="48" r="3" fill="${accent}"/>
+      </svg>`;
+    }
+    if (motif === 'hearts') {
+      return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+        <path d="M22 36 C12 28, 8 20, 14 14 C18 10, 22 14, 22 17 C22 14, 26 10, 30 14 C36 20, 32 28, 22 36 Z" fill="${primary}" stroke="#ffffff" stroke-width="2.5"/>
+        <path d="M44 10 L46 15 L51 17 L46 19 L44 24 L42 19 L37 17 L42 15 Z" fill="${accent}"/>
+        <circle cx="14" cy="46" r="3.5" fill="${accent}"/>
+      </svg>`;
+    }
+    if (motif === 'leaves') {
+      return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+        <path d="M8 44 C8 22, 22 8, 44 8" stroke="${secondary}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M14 28 C10 14, 24 10, 30 18 C24 24, 18 28, 14 28 Z" fill="${primary}" stroke="${accent}" stroke-width="2"/>
+        <path d="M28 16 C36 8, 48 12, 46 22 C38 22, 32 20, 28 16 Z" fill="${accent}" stroke="${secondary}" stroke-width="1.8"/>
+        <circle cx="10" cy="48" r="3.5" fill="${accent}"/>
+      </svg>`;
+    }
+    if (motif === 'snowflakes') {
+      return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+        <g stroke="${accent}" stroke-width="2.6" stroke-linecap="round">
+          <line x1="22" y1="8" x2="22" y2="36"/>
+          <line x1="8" y1="22" x2="36" y2="22"/>
+          <line x1="12" y1="12" x2="32" y2="32"/>
+          <line x1="32" y1="12" x2="12" y2="32"/>
+        </g>
+        <circle cx="22" cy="22" r="4" fill="#ffffff"/>
+        <circle cx="46" cy="12" r="2.8" fill="${primary}"/>
+        <circle cx="12" cy="46" r="2.8" fill="${primary}"/>
+      </svg>`;
+    }
+    if (motif === 'diamonds') {
+      return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+        <path d="M6 46 L6 10 L10 6 L46 6" stroke="${accent}" stroke-width="3"/>
+        <polygon points="20,10 30,20 20,30 10,20" fill="${primary}" stroke="#ffffff" stroke-width="2"/>
+        <polygon points="46,6 52,12 46,18 40,12" fill="${accent}"/>
+        <polygon points="12,46 18,52 12,58 6,52" fill="${accent}"/>
+      </svg>`;
+    }
+    if (motif === 'flames') {
+      return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+        <path d="M16 40 C8 30, 12 18, 20 10 C20 18, 26 16, 28 24 C32 18, 36 26, 30 36 C26 42, 18 42, 16 40 Z" fill="${secondary}" stroke="${accent}" stroke-width="2"/>
+        <path d="M19 36 C16 30, 19 24, 23 20 C24 25, 27 27, 25 34 Z" fill="${accent}"/>
+        <circle cx="44" cy="14" r="3" fill="${primary}"/>
+      </svg>`;
+    }
+    // Default: stars / sparkle
+    return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+      <path d="M22 6 L26 18 L38 22 L26 26 L22 38 L18 26 L6 22 L18 18 Z" fill="${accent}" stroke="${primary}" stroke-width="2"/>
+      <path d="M46 10 L48 15 L53 17 L48 19 L46 24 L44 19 L39 17 L44 15 Z" fill="${primary}"/>
+      <circle cx="14" cy="48" r="3.5" fill="${secondary}"/>
+    </svg>`;
+  }
+
+  function renderFrameParticles(motif, enabled) {
+    const container = document.getElementById('frame-particles');
+    if (!container) return;
+    if (!enabled) {
+      container.innerHTML = '';
+      return;
+    }
+    const glyphMap = {
+      stars: ['✦', '✧', '★'],
+      hearts: ['♥', '✦', '♡'],
+      leaves: ['🍃', '✦', '🍂'],
+      snowflakes: ['❄', '✧', '•'],
+      diamonds: ['◆', '✦', '◇'],
+      flames: ['✦', '🔥', '•'],
+      cyber: ['▪', '✦', '▸'],
+      none: ['✦', '•']
+    };
+    const glyphs = glyphMap[motif] || glyphMap.stars;
+    const spots = [
+      { left: '14%', top: '3%' }, { left: '36%', top: '2%' }, { left: '66%', top: '2%' }, { left: '86%', top: '3%' },
+      { left: '2%', top: '30%' }, { left: '96%', top: '34%' }, { left: '2%', top: '66%' }, { left: '96%', top: '70%' },
+      { left: '20%', top: '95%' }, { left: '80%', top: '95%' }
+    ];
+    container.innerHTML = spots.map((sp, i) => {
+      const g = glyphs[i % glyphs.length];
+      const dur = (3.8 + (i % 4) * 1.1).toFixed(1) + 's';
+      const delay = ((i * 0.65) % 4.2).toFixed(2) + 's';
+      return `<span class="frame-particle" style="left:${sp.left};top:${sp.top};--p-dur:${dur};--p-delay:${delay};color:var(--theme-accent);">${g}</span>`;
+    }).join('');
+  }
+
+  let framePulseTimer = null;
+  function pulseScreenFrame() {
+    const layer = document.getElementById('screen-frame-layer');
+    const ot = ensureOverlayTheme();
+    if (!layer || !ot.enabled || !ot.animated) return;
+    layer.classList.remove('frame-gift-pulse');
+    void layer.offsetWidth;
+    layer.classList.add('frame-gift-pulse');
+    clearTimeout(framePulseTimer);
+    framePulseTimer = setTimeout(() => layer.classList.remove('frame-gift-pulse'), 650);
+  }
 
   function applyAppearance() {
     const root = document.documentElement;
-    root.style.setProperty('--widget-scale', String((config.widgetScale || 100) / 100));
-    root.style.setProperty('--ty-size', (config.tySizePx || 145) + 'px');
+    const ot = ensureOverlayTheme();
 
-    let t = THEMES[config.theme];
-    if (!t) {
+    root.style.setProperty('--widget-scale', String((config.widgetScale || 90) / 100));
+    root.style.setProperty('--ty-size', (config.tySizePx || 165) + 'px');
+    root.style.setProperty('--widget-x', (Number(config.widgetPosX ?? 50)) + '%');
+    root.style.setProperty('--widget-y', (Number(config.widgetPosY ?? 78)) + '%');
+
+    // Theme palette (2.0 AI/custom palette takes precedence when theme === 'ai' or custom)
+    let primary = ot.primary || '#ff7eb3';
+    let secondary = ot.secondary || '#ff477e';
+    let accent = ot.accent || '#fff3b0';
+    let stroke = ot.stroke || darkenHex(secondary, 0.42);
+    let shadow = darkenHex(secondary, 0.62);
+
+    if (config.theme && config.theme !== 'ai' && THEMES[config.theme]) {
+      const t = THEMES[config.theme];
+      primary = t.top;
+      secondary = t.bottom;
+      shadow = t.shadow;
+      accent = t.label;
+      stroke = t.stroke;
+    } else if (config.theme === 'custom') {
       const base = config.customColor || '#ff477e';
-      t = {
-        top: lightenHex(base, 0.28),
-        bottom: base,
-        shadow: darkenHex(base, 0.65),
-        label: '#fff3b0'
-      };
+      primary = lightenHex(base, 0.28);
+      secondary = base;
+      shadow = darkenHex(base, 0.65);
+      accent = '#fff3b0';
+      stroke = darkenHex(base, 0.4);
     }
-    root.style.setProperty('--timer-bg-top', t.top);
-    root.style.setProperty('--timer-bg-bottom', t.bottom);
-    root.style.setProperty('--timer-shadow', t.shadow);
-    root.style.setProperty('--timer-label-color', t.label);
+
+    root.style.setProperty('--timer-bg-top', primary);
+    root.style.setProperty('--timer-bg-bottom', secondary);
+    root.style.setProperty('--timer-shadow', shadow);
+    root.style.setProperty('--timer-label-color', accent);
+    root.style.setProperty('--theme-primary', primary);
+    root.style.setProperty('--theme-secondary', secondary);
+    root.style.setProperty('--theme-accent', accent);
+    root.style.setProperty('--theme-stroke', stroke);
+
+    // Frame CSS vars
+    root.style.setProperty('--frame-thickness', (Number(ot.thickness ?? 8)) + 'px');
+    root.style.setProperty('--frame-radius', (Number(ot.radius ?? 24)) + 'px');
+    root.style.setProperty('--frame-inset', (Number(ot.inset ?? 10)) + 'px');
+    root.style.setProperty('--frame-glow', (Number(ot.glow ?? 18)) + 'px');
+
+    // Screen frame layer classes & ornaments
+    const frameLayer = document.getElementById('screen-frame-layer');
+    if (frameLayer) {
+      const style = ot.style || 'neon-glow';
+      frameLayer.className = `style-${style}` + (ot.animated ? ' frame-animated' : '') + (ot.enabled ? '' : ' frame-hidden');
+      const resolvedMotif = resolveMotif(style, ot.motif);
+      const cornerHtml = ot.enabled ? buildCornerSvg(resolvedMotif, primary, secondary, accent) : '';
+      ['corner-tl', 'corner-tr', 'corner-bl', 'corner-br'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = cornerHtml;
+      });
+      renderFrameParticles(resolvedMotif, ot.enabled && ot.particles);
+
+      const badge = document.getElementById('frame-badge');
+      if (badge) {
+        const txt = (ot.badgeText || '').trim();
+        badge.textContent = txt;
+        badge.className = 'pos-' + (ot.badgePos === 'bottom' ? 'bottom' : 'top');
+        badge.style.display = (ot.enabled && txt) ? 'block' : 'none';
+      }
+    }
 
     // Screen text
     statusLabelEl.textContent = config.statusLabel || '';
@@ -2597,8 +3315,8 @@
     subtitleLabelEl.textContent = sub;
     subtitleLabelEl.style.display = sub ? 'block' : 'none';
 
-    // Thank-you anchor position
-    tyAnchor.className = 'pos-' + (config.tyPosition || 'top');
+    // Thank-you anchor position (2.0 defaults to central screen!)
+    tyAnchor.className = 'pos-' + (config.tyPosition || 'screen-center');
 
     updateCakeVisuals();
     updateCoinBankVisual();
@@ -2792,6 +3510,11 @@
     const card = document.createElement('div');
     card.className = `thankyou-card ${motionClass} entering`;
 
+    // Celebratory radial aura behind central thank-you image (100% transparent exterior)
+    const aura = document.createElement('div');
+    aura.className = 'thankyou-aura';
+    card.appendChild(aura);
+
     if (item.image) {
       const img = document.createElement('img');
       img.className = 'thankyou-img';
@@ -2808,6 +3531,7 @@
     }
 
     tyAnchor.appendChild(card);
+    pulseScreenFrame();
 
     setTimeout(() => {
       card.classList.remove('entering');
@@ -3478,8 +4202,9 @@
     document.getElementById('inp-ws-url').value = config.wsUrl || 'ws://localhost:21213/';
     document.getElementById('chk-wait-repeat-end').checked = !!config.waitRepeatEnd;
 
-    // Radio
+    // Radio & 2.0 Theme/Position UI
     syncRadioUi();
+    syncTheme2Ui();
 
     renderPresentsList();
     updateCoinPreviews();
@@ -3770,6 +4495,14 @@
   document.getElementById('sel-theme').addEventListener('change', (e) => {
     config.theme = e.target.value;
     document.getElementById('custom-color-wrap').style.display = config.theme === 'custom' ? 'block' : 'none';
+    if (THEMES[config.theme]) {
+      const ot = ensureOverlayTheme();
+      ot.primary = THEMES[config.theme].top;
+      ot.secondary = THEMES[config.theme].bottom;
+      ot.accent = THEMES[config.theme].label;
+      ot.stroke = THEMES[config.theme].stroke;
+      syncTheme2Ui();
+    }
     applyAppearance();
     scheduleSave();
   });
@@ -4717,6 +5450,491 @@
       licenseLabel: 'Własny strumień'
     }, false);
   });
+
+  // ==================== SZOPOZEGAR 2.0: PROMPT-BASED AI THEME & FRAME GENERATOR + DRAG POSITIONING ====================
+  const THEME_ARCHETYPES = [
+    {
+      name: 'Cyber Neon',
+      keys: ['cyber', 'neon', 'gaming', 'gry', 'gier', 'tech', 'futur', 'matrix', 'synth', 'retro', '80', 'arcade'],
+      style: 'cyber-hud',
+      motif: 'cyber',
+      primary: '#00f5d4',
+      secondary: '#7b2cbf',
+      accent: '#fff3b0',
+      stroke: '#190633',
+      thickness: 6,
+      radius: 6,
+      glow: 24,
+      particles: true
+    },
+    {
+      name: 'Kawaii Róż',
+      keys: ['kawaii', 'slodk', 'roz', 'pastel', 'serdusz', 'serce', 'cute', 'anime', 'urocz', 'cukierk', 'wata'],
+      style: 'kawaii-sparkle',
+      motif: 'hearts',
+      primary: '#ff99c8',
+      secondary: '#ff477e',
+      accent: '#fff3b0',
+      stroke: '#591632',
+      thickness: 8,
+      radius: 28,
+      glow: 20,
+      particles: true
+    },
+    {
+      name: 'Przytulny Las',
+      keys: ['las', 'lesn', 'jesien', 'drewn', 'szop', 'przytuln', 'cozy', 'natur', 'lisc', 'zielon', 'mech'],
+      style: 'cozy-forest',
+      motif: 'leaves',
+      primary: '#74c69d',
+      secondary: '#40916c',
+      accent: '#ffe08a',
+      stroke: '#1b4332',
+      thickness: 9,
+      radius: 26,
+      glow: 14,
+      particles: true
+    },
+    {
+      name: 'Złoty VIP',
+      keys: ['zlot', 'gold', 'luksus', 'vip', 'glamour', 'krol', 'diament', 'elegan', 'prestiz', 'czarn'],
+      style: 'royal-gold',
+      motif: 'diamonds',
+      primary: '#fde047',
+      secondary: '#d97706',
+      accent: '#fffbeb',
+      stroke: '#451a03',
+      thickness: 8,
+      radius: 18,
+      glow: 22,
+      particles: true
+    },
+    {
+      name: 'Zimowy Lód',
+      keys: ['zim', 'lod', 'snieg', 'sniez', 'mroz', 'swiat', 'boze narodz', 'winter', 'ice', 'frost', 'blekit'],
+      style: 'ice-crystal',
+      motif: 'snowflakes',
+      primary: '#90e0ef',
+      secondary: '#0077b6',
+      accent: '#ffffff',
+      stroke: '#03045e',
+      thickness: 8,
+      radius: 24,
+      glow: 24,
+      particles: true
+    },
+    {
+      name: 'Ognisty Gaming',
+      keys: ['ogien', 'ognist', 'lawa', 'plomien', 'fire', 'czerwon', 'energ', 'ostry', 'hardcore', 'inferno'],
+      style: 'fire-ember',
+      motif: 'flames',
+      primary: '#ff9e00',
+      secondary: '#e63946',
+      accent: '#fff3b0',
+      stroke: '#4a0404',
+      thickness: 9,
+      radius: 16,
+      glow: 26,
+      particles: true
+    },
+    {
+      name: 'Kosmos Galaktyka',
+      keys: ['kosmos', 'galaktyk', 'gwiazd', 'noc', 'nocn', 'space', 'galaxy', 'granat', 'ksiezyc', 'astral'],
+      style: 'neon-glow',
+      motif: 'stars',
+      primary: '#72efdd',
+      secondary: '#5e60ce',
+      accent: '#ffe066',
+      stroke: '#10002b',
+      thickness: 7,
+      radius: 26,
+      glow: 24,
+      particles: true
+    },
+    {
+      name: 'Mroczny Halloween',
+      keys: ['halloween', 'mroczn', 'dyni', 'horror', 'strasz', 'wampir', 'duch', 'spooky'],
+      style: 'fire-ember',
+      motif: 'flames',
+      primary: '#ff6d00',
+      secondary: '#7b2cbf',
+      accent: '#ffd166',
+      stroke: '#240046',
+      thickness: 9,
+      radius: 14,
+      glow: 24,
+      particles: true
+    },
+    {
+      name: 'Minimalistyczny',
+      keys: ['minimal', 'prost', 'czyst', 'delikatn', 'subteln', 'biznes', 'nowoczesn', 'clean'],
+      style: 'minimal-glass',
+      motif: 'none',
+      primary: '#e2e8f0',
+      secondary: '#64748b',
+      accent: '#ffffff',
+      stroke: '#0f172a',
+      thickness: 4,
+      radius: 20,
+      glow: 8,
+      particles: false
+    }
+  ];
+
+  const COLOR_KEYWORDS = [
+    { keys: ['roz', 'pink', 'magenta'], hex: '#ff66a3' },
+    { keys: ['fiolet', 'purple', 'violet', 'lawend'], hex: '#9d4edd' },
+    { keys: ['turkus', 'cyjan', 'cyan', 'teal', 'aqua'], hex: '#00f5d4' },
+    { keys: ['niebiesk', 'blekit', 'blue', 'granat'], hex: '#38bdf8' },
+    { keys: ['zielon', 'green', 'limonk', 'szmaragd'], hex: '#2ec4b6' },
+    { keys: ['miet', 'mint'], hex: '#5eead4' },
+    { keys: ['zlot', 'gold', 'zolt', 'yellow', 'miod'], hex: '#facc15' },
+    { keys: ['pomarancz', 'orange', 'bursztyn'], hex: '#fb923c' },
+    { keys: ['czerwon', 'red', 'rubin', 'karmin'], hex: '#f43f5e' },
+    { keys: ['bial', 'white', 'srebr'], hex: '#f1f5f9' }
+  ];
+
+  function shiftHexHue(hex, deg) {
+    const clean = (hex || '#ff477e').replace('#', '');
+    if (clean.length !== 6) return hex;
+    let r = parseInt(clean.slice(0, 2), 16) / 255;
+    let g = parseInt(clean.slice(2, 4), 16) / 255;
+    let b = parseInt(clean.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    h = (h + deg / 360 + 1) % 1;
+    function hue2rgb(p, q, t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const rr = Math.round(hue2rgb(p, q, h + 1 / 3) * 255);
+    const gg = Math.round(hue2rgb(p, q, h) * 255);
+    const bb = Math.round(hue2rgb(p, q, h - 1 / 3) * 255);
+    return '#' + [rr, gg, bb].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  }
+
+  let themeVariationStep = 0;
+
+  function generateThemeFromPrompt(rawPrompt, isVariation) {
+    const prompt = String(rawPrompt || '').trim();
+    const norm = normalizePolish(prompt);
+    const ot = ensureOverlayTheme();
+    ot.lastPrompt = prompt;
+
+    if (isVariation) themeVariationStep++;
+    else themeVariationStep = 0;
+
+    // 1. Score archetypes
+    let best = THEME_ARCHETYPES[0];
+    let bestScore = -1;
+    for (const arch of THEME_ARCHETYPES) {
+      let sc = 0;
+      for (const k of arch.keys) {
+        if (norm.includes(k)) sc += 10;
+      }
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = arch;
+      }
+    }
+    if (bestScore <= 0) {
+      // Deterministic hash from prompt so every unique prompt produces a cohesive unique vibe
+      let hash = 0;
+      for (let i = 0; i < norm.length; i++) hash = ((hash << 5) - hash + norm.charCodeAt(i)) | 0;
+      best = THEME_ARCHETYPES[Math.abs(hash) % THEME_ARCHETYPES.length];
+    }
+
+    // 2. Detect explicit Polish/English colors mentioned in prompt
+    const foundColors = [];
+    for (const c of COLOR_KEYWORDS) {
+      if (c.keys.some((k) => norm.includes(k)) && !foundColors.includes(c.hex)) {
+        foundColors.push(c.hex);
+      }
+    }
+
+    let primary = foundColors[0] || best.primary;
+    let secondary = foundColors[1] || (foundColors[0] ? darkenHex(foundColors[0], 0.72) : best.secondary);
+    let accent = best.accent;
+
+    // Apply tasteful hue/style variation if user clicked Wariacja
+    if (themeVariationStep > 0) {
+      const shift = (themeVariationStep * 32) % 360;
+      primary = shiftHexHue(primary, shift);
+      secondary = shiftHexHue(secondary, shift + 18);
+    }
+
+    // 3. Detect explicit ornament motif overrides
+    let motif = best.motif;
+    if (norm.includes('serdusz') || norm.includes('serce') || norm.includes('heart')) motif = 'hearts';
+    else if (norm.includes('gwiazd') || norm.includes('star')) motif = 'stars';
+    else if (norm.includes('lisc') || norm.includes('las') || norm.includes('leaf')) motif = 'leaves';
+    else if (norm.includes('snieg') || norm.includes('sniez') || norm.includes('lod')) motif = 'snowflakes';
+    else if (norm.includes('diament') || norm.includes('vip') || norm.includes('krysztal')) motif = 'diamonds';
+    else if (norm.includes('plomien') || norm.includes('ogien') || norm.includes('lawa')) motif = 'flames';
+    else if (norm.includes('cyber') || norm.includes('hud') || norm.includes('tech')) motif = 'cyber';
+    else if (norm.includes('bez ozdob') || norm.includes('minimal')) motif = 'none';
+
+    // 4. Detect thickness/glow modifiers
+    let thickness = best.thickness;
+    let glow = best.glow;
+    if (norm.includes('cienk') || norm.includes('subteln') || norm.includes('delikatn')) {
+      thickness = 4; glow = Math.min(glow, 12);
+    } else if (norm.includes('grub') || norm.includes('mocn') || norm.includes('wyrazn')) {
+      thickness = 12; glow = Math.max(glow, 28);
+    }
+
+    // Apply to config
+    config.theme = 'ai';
+    ot.enabled = true;
+    ot.name = best.name + (themeVariationStep > 0 ? ` #${themeVariationStep + 1}` : '');
+    ot.style = best.style;
+    ot.motif = motif;
+    ot.primary = primary;
+    ot.secondary = secondary;
+    ot.accent = accent;
+    ot.stroke = darkenHex(secondary, 0.36);
+    ot.thickness = thickness;
+    ot.radius = best.radius;
+    ot.glow = glow;
+    ot.animated = !norm.includes('statycz');
+    ot.particles = best.particles && !norm.includes('bez drobinek');
+
+    applyAppearance();
+    syncTheme2Ui();
+    pulseScreenFrame();
+    scheduleSave();
+
+    const sumEl = document.getElementById('theme-ai-summary');
+    if (sumEl) {
+      sumEl.style.display = 'block';
+      sumEl.innerHTML = `
+        &#127912; <strong>Wygenerowano motyw:</strong> ${escapeHtml(ot.name)}
+        <div class="palette-swatches">
+          <span class="swatch-dot" style="background:${primary}" title="Kolor 1"></span>
+          <span class="swatch-dot" style="background:${secondary}" title="Kolor 2"></span>
+          <span class="swatch-dot" style="background:${accent}" title="Akcent"></span>
+          <span style="font-size:11px; color:#d1d5db;">Obwódka: <strong>${escapeHtml(ot.style)}</strong> &middot; Ozdoby: <strong>${escapeHtml(ot.motif)}</strong></span>
+        </div>
+      `;
+    }
+  }
+
+  function syncTheme2Ui() {
+    const ot = ensureOverlayTheme();
+    const pInp = document.getElementById('inp-theme-prompt');
+    if (pInp && !pInp.value && ot.lastPrompt) pInp.value = ot.lastPrompt;
+
+    document.getElementById('chk-frame-enabled').checked = !!ot.enabled;
+    document.getElementById('sel-frame-style').value = ot.style || 'neon-glow';
+    document.getElementById('sel-frame-motif').value = ot.motif || 'auto';
+    document.getElementById('inp-frame-thick').value = ot.thickness ?? 8;
+    document.getElementById('lbl-frame-thick').textContent = (ot.thickness ?? 8) + 'px';
+    document.getElementById('inp-frame-radius').value = ot.radius ?? 24;
+    document.getElementById('lbl-frame-radius').textContent = (ot.radius ?? 24) + 'px';
+    document.getElementById('inp-frame-inset').value = ot.inset ?? 10;
+    document.getElementById('lbl-frame-inset').textContent = (ot.inset ?? 10) + 'px';
+    document.getElementById('inp-frame-glow').value = ot.glow ?? 18;
+    document.getElementById('lbl-frame-glow').textContent = (ot.glow ?? 18) + 'px';
+    document.getElementById('inp-col-primary').value = ot.primary || '#ff7eb3';
+    document.getElementById('inp-col-secondary').value = ot.secondary || '#ff477e';
+    document.getElementById('inp-col-accent').value = ot.accent || '#fff3b0';
+    document.getElementById('chk-frame-anim').checked = !!ot.animated;
+    document.getElementById('chk-frame-particles').checked = !!ot.particles;
+    document.getElementById('inp-frame-badge').value = ot.badgeText || '';
+    document.getElementById('sel-frame-badge-pos').value = ot.badgePos || 'top';
+
+    const px = Math.round(Number(config.widgetPosX ?? 50));
+    const py = Math.round(Number(config.widgetPosY ?? 78));
+    document.getElementById('inp-pos-x').value = px;
+    document.getElementById('lbl-pos-x').textContent = px + '%';
+    document.getElementById('inp-pos-y').value = py;
+    document.getElementById('lbl-pos-y').textContent = py + '%';
+
+    document.querySelectorAll('.pos-btn').forEach((b) => {
+      const [bx, by] = (b.dataset.pos || '').split(',').map(Number);
+      b.classList.toggle('active', Math.abs(bx - px) <= 4 && Math.abs(by - py) <= 4);
+    });
+  }
+
+  // Wire Theme AI & Frame controls
+  document.getElementById('btn-gen-theme').addEventListener('click', () => {
+    generateThemeFromPrompt(document.getElementById('inp-theme-prompt').value, false);
+  });
+  document.getElementById('btn-gen-variation').addEventListener('click', () => {
+    generateThemeFromPrompt(document.getElementById('inp-theme-prompt').value, true);
+  });
+  document.getElementById('inp-theme-prompt').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      generateThemeFromPrompt(e.target.value, false);
+    }
+  });
+  document.querySelectorAll('.theme-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const p = chip.dataset.themePrompt || '';
+      document.getElementById('inp-theme-prompt').value = p;
+      generateThemeFromPrompt(p, false);
+    });
+  });
+
+  document.getElementById('chk-frame-enabled').addEventListener('change', (e) => {
+    ensureOverlayTheme().enabled = e.target.checked;
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('sel-frame-style').addEventListener('change', (e) => {
+    ensureOverlayTheme().style = e.target.value;
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('sel-frame-motif').addEventListener('change', (e) => {
+    ensureOverlayTheme().motif = e.target.value;
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('inp-frame-thick').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 8;
+    ensureOverlayTheme().thickness = v;
+    document.getElementById('lbl-frame-thick').textContent = v + 'px';
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('inp-frame-radius').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    ensureOverlayTheme().radius = v;
+    document.getElementById('lbl-frame-radius').textContent = v + 'px';
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('inp-frame-inset').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    ensureOverlayTheme().inset = v;
+    document.getElementById('lbl-frame-inset').textContent = v + 'px';
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('inp-frame-glow').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    ensureOverlayTheme().glow = v;
+    document.getElementById('lbl-frame-glow').textContent = v + 'px';
+    applyAppearance(); scheduleSave();
+  });
+  ['inp-col-primary', 'inp-col-secondary', 'inp-col-accent'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', () => {
+      const ot = ensureOverlayTheme();
+      config.theme = 'ai';
+      ot.primary = document.getElementById('inp-col-primary').value;
+      ot.secondary = document.getElementById('inp-col-secondary').value;
+      ot.accent = document.getElementById('inp-col-accent').value;
+      ot.stroke = darkenHex(ot.secondary, 0.36);
+      applyAppearance(); scheduleSave();
+    });
+  });
+  document.getElementById('chk-frame-anim').addEventListener('change', (e) => {
+    ensureOverlayTheme().animated = e.target.checked;
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('chk-frame-particles').addEventListener('change', (e) => {
+    ensureOverlayTheme().particles = e.target.checked;
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('inp-frame-badge').addEventListener('input', (e) => {
+    ensureOverlayTheme().badgeText = e.target.value;
+    applyAppearance(); scheduleSave();
+  });
+  document.getElementById('sel-frame-badge-pos').addEventListener('change', (e) => {
+    ensureOverlayTheme().badgePos = e.target.value;
+    applyAppearance(); scheduleSave();
+  });
+
+  // Widget position presets & sliders
+  function setWidgetPosition(xPct, yPct) {
+    config.widgetPosX = Math.max(5, Math.min(95, Math.round(xPct)));
+    config.widgetPosY = Math.max(8, Math.min(92, Math.round(yPct)));
+    applyAppearance();
+    syncTheme2Ui();
+    scheduleSave();
+  }
+
+  document.querySelectorAll('.pos-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [x, y] = (btn.dataset.pos || '50,78').split(',').map(Number);
+      setWidgetPosition(x, y);
+    });
+  });
+  document.getElementById('inp-pos-x').addEventListener('input', (e) => {
+    setWidgetPosition(parseInt(e.target.value, 10), config.widgetPosY ?? 78);
+  });
+  document.getElementById('inp-pos-y').addEventListener('input', (e) => {
+    setWidgetPosition(config.widgetPosX ?? 50, parseInt(e.target.value, 10));
+  });
+
+  // Aspect ratio preview switcher (only while config is open)
+  const overlayCanvasEl = document.getElementById('overlay-canvas');
+  document.getElementById('sel-preview-ratio').addEventListener('change', (e) => {
+    overlayCanvasEl.classList.remove('preview-9-16', 'preview-16-9');
+    if (e.target.value === '9-16') overlayCanvasEl.classList.add('preview-9-16');
+    else if (e.target.value === '16-9') overlayCanvasEl.classList.add('preview-16-9');
+  });
+
+  // Direct mouse/touch drag-and-drop for SzopoZegar inside #overlay-canvas (when config is open)
+  const widgetPosEl = document.getElementById('widget-positioner');
+  const dragBadgeEl = document.getElementById('drag-coord-badge');
+  const snapV = document.getElementById('snap-v');
+  const snapH = document.getElementById('snap-h');
+  let dragState = null;
+
+  widgetPosEl.addEventListener('pointerdown', (e) => {
+    if (!configPanel.classList.contains('open') || isOverlayMode) return;
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const rect = overlayCanvasEl.getBoundingClientRect();
+    dragState = { rect };
+    widgetPosEl.classList.add('dragging');
+    widgetPosEl.setPointerCapture(e.pointerId);
+  });
+
+  widgetPosEl.addEventListener('pointermove', (e) => {
+    if (!dragState) return;
+    const { rect } = dragState;
+    let xPct = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+    let yPct = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+    xPct = Math.max(5, Math.min(95, xPct));
+    yPct = Math.max(8, Math.min(92, yPct));
+
+    // Gentle magnetic snap to center X / Y
+    const snappedX = Math.abs(xPct - 50) < 2.2;
+    const snappedY = Math.abs(yPct - 50) < 2.2;
+    if (snappedX) xPct = 50;
+    if (snappedY) yPct = 50;
+    snapV.classList.toggle('active', snappedX);
+    snapH.classList.toggle('active', snappedY);
+
+    config.widgetPosX = Math.round(xPct);
+    config.widgetPosY = Math.round(yPct);
+    dragBadgeEl.textContent = `X: ${config.widgetPosX}% · Y: ${config.widgetPosY}%`;
+    applyAppearance();
+    syncTheme2Ui();
+  });
+
+  function endWidgetDrag() {
+    if (!dragState) return;
+    dragState = null;
+    widgetPosEl.classList.remove('dragging');
+    snapV.classList.remove('active');
+    snapH.classList.remove('active');
+    scheduleSave();
+  }
+  widgetPosEl.addEventListener('pointerup', endWidgetDrag);
+  widgetPosEl.addEventListener('pointercancel', endWidgetDrag);
 
   // ==================== KEYBOARD SHORTCUTS ====================
   window.addEventListener('keydown', (e) => {
