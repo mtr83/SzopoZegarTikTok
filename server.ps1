@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 $BaseDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ConfigPath = Join-Path $BaseDir 'config.json'
 $V2ConfigPath = Join-Path $BaseDir 'config-v2.json'
+$PacksDir = Join-Path $BaseDir 'packs'
 $Prefix = "http://localhost:$Port/"
 $AppUrl = "http://localhost:$Port/config.html"
 
@@ -184,6 +185,134 @@ try {
                     $V2State.telemetry[[string]$msg.type] = $msg
                 }
                 Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"ok":true}'))
+                continue
+            }
+
+            if ($path -eq '/api/v2/packs') {
+                if ($req.HttpMethod -eq 'GET') {
+                    $list = New-Object System.Collections.ArrayList
+                    if (Test-Path -LiteralPath $PacksDir) {
+                        Get-ChildItem -LiteralPath $PacksDir -Directory | ForEach-Object {
+                            $mp = Join-Path $_.FullName 'pack.json'
+                            if (Test-Path -LiteralPath $mp) {
+                                try {
+                                    $obj = ConvertFrom-Json -InputObject ([System.IO.File]::ReadAllText($mp, [System.Text.Encoding]::UTF8))
+                                    [void]$list.Add($obj)
+                                } catch {}
+                            }
+                        }
+                    }
+                    $out = ([ordered]@{ packs = @($list) }) | ConvertTo-Json -Depth 12 -Compress
+                    Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($out))
+                    continue
+                }
+                if ($req.HttpMethod -eq 'POST') {
+                    $ms = New-Object System.IO.MemoryStream
+                    $req.InputStream.CopyTo($ms)
+                    $body = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($ms.ToArray()))
+                    $ms.Dispose()
+                    $manifest = $body.manifest
+                    $packId = ([string]$manifest.id).Trim().ToLower()
+                    if ($packId -notmatch '^[a-z0-9][a-z0-9_-]{1,62}$') {
+                        Send-Bytes -Response $res -StatusCode 400 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"Invalid pack id"}'))
+                        continue
+                    }
+                    $packDir = Join-Path $PacksDir $packId
+                    New-Item -ItemType Directory -Path $packDir -Force | Out-Null
+                    if ($null -ne $body.PSObject.Properties['assets'] -and $null -ne $body.assets) {
+                        foreach ($prop in $body.assets.PSObject.Properties) {
+                            $fname = ([string]$prop.Name).Trim().ToLower()
+                            if ($fname -match '^[a-z0-9][a-z0-9_.-]{1,62}\.(png|webp|svg)$') {
+                                $val = [string]$prop.Value
+                                $idx = $val.IndexOf(',')
+                                if ($idx -ge 0) {
+                                    $raw = [Convert]::FromBase64String($val.Substring($idx + 1))
+                                    [System.IO.File]::WriteAllBytes((Join-Path $packDir $fname), $raw)
+                                }
+                            }
+                        }
+                    }
+                    $manifest | Add-Member -NotePropertyName 'updatedAtMs' -NotePropertyValue (Get-NowMs) -Force
+                    $mp = Join-Path $packDir 'pack.json'
+                    [System.IO.File]::WriteAllText($mp, ($manifest | ConvertTo-Json -Depth 12), (New-Object System.Text.UTF8Encoding($false)))
+                    $resp = ([ordered]@{ ok = $true; manifest = $manifest }) | ConvertTo-Json -Depth 12 -Compress
+                    Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($resp))
+                    continue
+                }
+            }
+
+            if ($path -eq '/api/v2/packs/delete' -and $req.HttpMethod -eq 'POST') {
+                $ms = New-Object System.IO.MemoryStream
+                $req.InputStream.CopyTo($ms)
+                $body = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($ms.ToArray()))
+                $ms.Dispose()
+                $packId = ([string]$body.id).Trim().ToLower()
+                if ($packId -match '^[a-z0-9][a-z0-9_-]{1,62}$') {
+                    $packDir = Join-Path $PacksDir $packId
+                    if (Test-Path -LiteralPath $packDir) { Remove-Item -LiteralPath $packDir -Recurse -Force }
+                }
+                Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"ok":true}'))
+                continue
+            }
+
+            if ($path.StartsWith('/api/v2/packs/') -and $req.HttpMethod -eq 'GET') {
+                $packId = $path.Substring('/api/v2/packs/'.Length).Trim('/')
+                $mp = Join-Path (Join-Path $PacksDir $packId) 'pack.json'
+                if (($packId -match '^[a-z0-9][a-z0-9_-]{1,62}$') -and (Test-Path -LiteralPath $mp)) {
+                    $bytes = [System.IO.File]::ReadAllBytes($mp)
+                    Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes $bytes
+                } else {
+                    Send-Bytes -Response $res -StatusCode 404 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"error":"Pack not found"}'))
+                }
+                continue
+            }
+
+            if ($path -eq '/api/v2/gemini/generate' -and $req.HttpMethod -eq 'POST') {
+                $ms = New-Object System.IO.MemoryStream
+                $req.InputStream.CopyTo($ms)
+                $body = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($ms.ToArray()))
+                $ms.Dispose()
+                $apiKey = ([string]$body.apiKey).Trim()
+                $task = if ($body.task) { ([string]$body.task).Trim().ToLower() } else { 'image' }
+                $prompt = ([string]$body.prompt).Trim()
+                if (-not $apiKey) {
+                    Send-Bytes -Response $res -StatusCode 400 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"ok":false,"fallbackToManual":true,"error":"Brak klucza Google AI Studio API."}'))
+                    continue
+                }
+                try {
+                    if ($task -eq 'plan') {
+                        $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
+                        $payload = @{ contents = @(@{ parts = @(@{ text = $prompt }) }); generationConfig = @{ responseMimeType = 'application/json'; temperature = 0.6 } } | ConvertTo-Json -Depth 8
+                    } else {
+                        $url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=$apiKey"
+                        $payload = @{ contents = @(@{ parts = @(@{ text = $prompt }) }); generationConfig = @{ responseModalities = @('IMAGE', 'TEXT') } } | ConvertTo-Json -Depth 8
+                    }
+                    $apiRes = Invoke-RestMethod -Uri $url -Method Post -ContentType 'application/json' -Body ([System.Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 60
+                    $parts = $apiRes.candidates[0].content.parts
+                    if ($task -eq 'plan') {
+                        $txt = ($parts | ForEach-Object { $_.text }) -join ''
+                        $out = ([ordered]@{ ok = $true; text = $txt }) | ConvertTo-Json -Depth 6 -Compress
+                        Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($out))
+                        continue
+                    }
+                    $foundImg = $null
+                    foreach ($p in $parts) {
+                        if ($null -ne $p.inlineData -and $p.inlineData.data) {
+                            $mime = if ($p.inlineData.mimeType) { $p.inlineData.mimeType } else { 'image/png' }
+                            $foundImg = "data:$mime;base64,$($p.inlineData.data)"
+                            break
+                        }
+                    }
+                    if ($foundImg) {
+                        $out = ([ordered]@{ ok = $true; imageDataUrl = $foundImg }) | ConvertTo-Json -Depth 4 -Compress
+                        Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($out))
+                    } else {
+                        Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"ok":false,"fallbackToManual":true,"error":"Model nie zwrocil obrazu. Uzyj darmowego trybu Asystenta Nano Banana."}'))
+                    }
+                } catch {
+                    $errObj = ([ordered]@{ ok = $false; fallbackToManual = $true; error = "Blad Google AI Studio: $($_.Exception.Message)" }) | ConvertTo-Json -Compress
+                    Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($errObj))
+                }
                 continue
             }
 

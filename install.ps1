@@ -16,6 +16,10 @@ Write-Host ''
 New-Item -ItemType Directory -Path $DstDir -Force | Out-Null
 
 $Files = @(
+    'config.html',
+    'layer-border-alerts.html',
+    'layer-szopozegar.html',
+    'layer-background.html',
     'raccoon-cake-timer.html',
     'raccoon.png',
     'paw.png',
@@ -33,6 +37,13 @@ foreach ($f in $Files) {
     $srcPath = Join-Path $SrcDir $f
     if (Test-Path -LiteralPath $srcPath) {
         Copy-Item -LiteralPath $srcPath -Destination (Join-Path $DstDir $f) -Force
+    }
+}
+
+foreach ($sub in @('css', 'js')) {
+    $subSrc = Join-Path $SrcDir $sub
+    if (Test-Path -LiteralPath $subSrc) {
+        Copy-Item -LiteralPath $subSrc -Destination $DstDir -Recurse -Force
     }
 }
 

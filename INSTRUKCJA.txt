@@ -1,5 +1,5 @@
 ============================================================
-      SZOPOZEGAR — PROSTA INSTRUKCJA (4 KROKI)
+     SZOPOZEGAR 2.0 ALPHA — PROSTA INSTRUKCJA (4 KROKI)
 ============================================================
 
 Nie potrzebujesz OBS ani żadnych dodatkowych programów (Pythona,
@@ -12,80 +12,58 @@ KROK 1: Zainstaluj lub uruchom od razu
 ------------------------------------------------------------
 OPCJA A — Instalacja na komputerze (zalecana):
   - WINDOWS: kliknij dwa razy plik:  Zainstaluj_Windows.bat
-             (doda ikonę "SzopoZegar" na Pulpit
-              oraz do menu Start — potem klikaj już tylko ją!)
+             (doda ikonę "SzopoZegar" na Pulpit i do menu Start)
   - LINUX:   uruchom plik:           Zainstaluj_Linux.sh
-             (doda ikonę w menu aplikacji i na Pulpicie)
 
 OPCJA B — Uruchomienie bez instalacji (wersja przenośna):
   - WINDOWS: kliknij dwa razy:       Uruchom_Zegar.bat
   - LINUX:   uruchom:                Uruchom_Zegar.sh
   - macOS:   kliknij dwa razy:       Uruchom_Zegar.command
 
-Po uruchomieniu otworzy się okienko w tle (NIE ZAMYKAJ GO
-podczas streama!) oraz automatycznie panel sterowania
-w przeglądarce (http://localhost:8765/).
+Po uruchomieniu otworzy się okienko serwera w tle (NIE ZAMYKAJ GO
+podczas streama!) oraz panel sterowania w przeglądarce:
+  http://localhost:8765/config.html
 
 ------------------------------------------------------------
-KROK 2: Skonfiguruj zegar w przeglądarce
+KROK 2: Dodaj 3 niezależne warstwy do TikTok LIVE Studio
 ------------------------------------------------------------
-W panelu po prawej stronie możesz ustawić:
-- Czas początkowy i napisy na ekranie (zakładka "Czas i tekst")
-- Ile sekund dodaje określona liczba monet (zakładka "Monety")
-- Własne obrazki podziękowań dla każdego prezentu TikTok
-  (zakładka "Prezenty" — tło ze zdjęć usuwa się automatycznie!)
-- Radio internetowe z asystentem AI (zakładka "Radio" — wpisz
-  jaki klimat muzyki chcesz w tle i zaznacz muzykę bez praw
-  autorskich, a program sam znajdzie i włączy stację!)
-- Połączenie z TikFinity (zakładka "TikFinity")
+SzopoZegar 2.0 składa się z 3 czystych warstw (zero menu na żywo),
+które układasz jedna nad drugą jako źródła "Link" / "Przeglądarka":
 
-Wszystkie ustawienia zapisują się AUTOMATYCZNIE w pliku
-config.json w folderze programu i wczytają się same przy
-kolejnym uruchomieniu!
+  1. GÓRNA WARSTWA — Ramka ekranu + Alerty prezentów (1080×1920):
+     http://localhost:8765/layer-border-alerts.html
+
+  2. ŚRODKOWA WARSTWA — SzopoZegar + Auto-Radio (przesuwaj i skaluj
+     dowolnie w TikTok LIVE Studio, np. 500×400):
+     http://localhost:8765/layer-szopozegar.html
+
+  3. DOLNA WARSTWA — Tło (Statyczne / Dynamiczne) + Nick (1080×1920):
+     http://localhost:8765/layer-background.html
+
+(Klasyczna wersja 1.0 nadal jest dostępna pod /overlay.html.)
 
 ------------------------------------------------------------
-KROK 3: Dodaj zegar do TikTok LIVE Studio (bez OBS!)
+KROK 3: Skonfiguruj wszystko w config.html
 ------------------------------------------------------------
-1. W TikTok LIVE Studio (lub OBS) kliknij "Dodaj źródło"
-   -> wybierz "Link" / "Przeglądarka" (Browser Source).
-2. Wklej ten link (możesz go skopiować jednym kliknięciem
-   przyciskiem "Kopiuj link" w panelu ustawień):
-
-   http://localhost:8765/overlay.html
-
-3. Ustaw rozmiar źródła np. 700 x 550 — tło jest w 100%
-   przezroczyste (bez panelu ustawień ani ikonek).
-4. SYNCHRONIZACJA NA ŻYWO:
-   Nakładka w TikTok LIVE Studio automatycznie dziedziczy stan
-   zegara z Twojej przeglądarki! Kiedy w przeglądarce klikniesz
-   "Uruchom zegar streama", "+5m", "Pauza", zmienisz tekst
-   lub przetestujesz prezent — nakładka w TikTok LIVE Studio
-   zaktualizuje się natychmiast bez odświeżania!
-   (Muzyka z zakładki Radio gra normalnie z przeglądarki na
-   głośniki komputera, skąd TikTok LIVE Studio przechwytuje ją
-   na streama bez echa.)
+- Zegar i Radio: start/pauza/reset, przelicznik monet, asystent AI
+  radia (Royalty-Free) oraz status audio raportowany na żywo.
+- Wygląd i Animacja SzopoZegara (NOWOŚĆ 2.0):
+  Wybierz z rozwijanej listy:
+  * Domyślny SzopoZegar (klasyczny szop i ciasto), LUB
+  * Kreator AI — Darmowy Asystent Nano Banana (0 zł, bez klucza API):
+    Agent 1 tworzy plan + prompt 2×2 → wklejasz obrazek z Gemini →
+    Agent 2 sam wycina tło, składa scenę i testuje 5 stanów QA!
+  * Kreator AI — Pełny Automat (opcjonalny klucz Google AI Studio).
+- Alerty: 3 poziomy intensywności prezentów + kolejka FIFO + Combo.
+- Motyw AI i Tło: generator motywów z prompta, przyciski
+  "Wygeneruj pasującą ramkę" / "Wygeneruj pasujące tło" oraz
+  tryb tła Statyczne (GPU-idle) vs Dynamiczne.
 
 ------------------------------------------------------------
 KROK 4: Automatyczne prezenty z TikToka (TikFinity)
 ------------------------------------------------------------
-Aby prezenty wysyłane przez widzów na LIVE same dodawały czas:
-1. Pobierz darmową aplikację TikFinity Desktop ze strony:
+1. Pobierz darmową aplikację TikFinity Desktop:
    https://tikfinity.zerody.one/
-2. Wpisz w TikFinity swoją nazwę konta TikTok i połącz konto
-   (aplikacja Desktop działa na porcie ws://localhost:21213/).
-3. Po rozpoczęciu LIVE status w zakładce "TikFinity" zmieni się
-   na zielone "TikFinity połączone" — od tego momentu każdy
-   prezent sam przelicza monety na sekundy, dodaje czas i wysuwa
-   obrazek podziękowania!
-
-------------------------------------------------------------
-WSKAZÓWKI
-------------------------------------------------------------
-- Przenoszenie ustawień na inny komputer:
-  Skopiuj plik config.json do folderu programu lub użyj
-  przycisków "Pobierz config.json" / "Wczytaj JSON" w zakładce
-  TikFinity.
-- Testowanie przed streamem:
-  W zakładce "Czas i tekst" możesz zaznaczyć "Włącz tryb testowy".
-  Klawisze 1-9 testują prezenty, 0 ugryza ciasto, R resetuje.
-  Odznacz tryb testowy przed rozpoczęciem transmisji na żywo!
+2. Połącz konto TikTok (domyślny port: ws://localhost:21213/).
+3. Gdy w zakładce "TikFinity" pojawi się status "Połączono",
+   każdy prezent automatycznie doda czas i uruchomi alert!

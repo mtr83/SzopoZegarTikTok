@@ -13,9 +13,14 @@ echo ""
 
 mkdir -p "$DST_DIR" "$APP_DIR"
 
-for f in raccoon-cake-timer.html raccoon.png paw.png cake-body.png cake-plate.png server.py server.ps1 Uruchom_Zegar.sh Uruchom_Zegar.bat Uruchom_Zegar.command INSTRUKCJA.txt; do
+for f in config.html layer-border-alerts.html layer-szopozegar.html layer-background.html raccoon-cake-timer.html raccoon.png paw.png cake-body.png cake-plate.png server.py server.ps1 Uruchom_Zegar.sh Uruchom_Zegar.bat Uruchom_Zegar.command INSTRUKCJA.txt; do
   if [ -f "$SRC_DIR/$f" ]; then
     cp -f "$SRC_DIR/$f" "$DST_DIR/$f"
+  fi
+done
+for sub in css js; do
+  if [ -d "$SRC_DIR/$sub" ]; then
+    cp -rf "$SRC_DIR/$sub" "$DST_DIR/"
   fi
 done
 
