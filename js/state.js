@@ -61,6 +61,14 @@
         waitRepeatEnd: true
       },
       theme: global.SzopoThemes.createDefaultTheme(),
+      widgetPack: {
+        mode: 'default', // 'default' | 'ai_pack'
+        activePackId: 'classic-raccoon',
+        activeManifest: null
+      },
+      aiStudio: {
+        apiKey: ''
+      },
       bgExportedSeed: null
     };
   }
@@ -88,6 +96,8 @@
         border: Object.assign({}, def.theme.border, (saved.theme && saved.theme.border) || {}),
         background: Object.assign({}, def.theme.background, (saved.theme && saved.theme.background) || {})
       }),
+      widgetPack: Object.assign({}, def.widgetPack, saved.widgetPack || {}),
+      aiStudio: Object.assign({}, def.aiStudio, saved.aiStudio || {}),
       bgExportedSeed: saved.bgExportedSeed || null
     };
   }

@@ -4,11 +4,16 @@ Local server for SzopoZegar (TikTok Live timer overlay).
 Serves the overlay files, persists configuration to config.json, and synchronizes
 live timer state across browser control panels and TikTok LIVE Studio / OBS sources.
 """
+import base64
 import json
 import os
+import re
+import shutil
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
@@ -16,6 +21,9 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 V2_CONFIG_PATH = os.path.join(BASE_DIR, "config-v2.json")
+PACKS_DIR = os.path.join(BASE_DIR, "packs")
+SAFE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}$")
+SAFE_ASSET_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{1,62}\.(png|webp|svg)$")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("-")]
 AUTO_OPEN = "--open" in sys.argv[1:]
 PORT = int(ARGS[0]) if ARGS else 8765
@@ -107,6 +115,38 @@ class TimerRequestHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
 
+        if parsed.path == "/api/v2/packs":
+            packs = []
+            if os.path.isdir(PACKS_DIR):
+                for entry in sorted(os.listdir(PACKS_DIR)):
+                    if not SAFE_ID_RE.match(entry):
+                        continue
+                    manifest_path = os.path.join(PACKS_DIR, entry, "pack.json")
+                    if os.path.isfile(manifest_path):
+                        try:
+                            with open(manifest_path, "r", encoding="utf-8") as f:
+                                packs.append(json.load(f))
+                        except Exception:
+                            pass
+            packs.sort(key=lambda p: p.get("updatedAtMs", 0), reverse=True)
+            self._send_json(200, {"packs": packs})
+            return
+
+        if parsed.path.startswith("/api/v2/packs/"):
+            pack_id = parsed.path[len("/api/v2/packs/"):].strip("/")
+            if SAFE_ID_RE.match(pack_id):
+                manifest_path = os.path.join(PACKS_DIR, pack_id, "pack.json")
+                if os.path.isfile(manifest_path):
+                    try:
+                        with open(manifest_path, "r", encoding="utf-8") as f:
+                            self._send_json(200, json.load(f))
+                        return
+                    except Exception as exc:
+                        self._send_json(500, {"error": str(exc)})
+                        return
+            self._send_json(404, {"error": "Pack not found"})
+            return
+
         if parsed.path == "/api/v2/state":
             with STATE_LOCK:
                 self._send_json(200, {
@@ -151,6 +191,149 @@ class TimerRequestHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
 
+        if parsed.path == "/api/v2/packs":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 50 * 1024 * 1024:
+                    self.send_error(413, "Payload size out of bounds")
+                    return
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                manifest = body.get("manifest")
+                assets = body.get("assets") or {}
+                if not isinstance(manifest, dict):
+                    self._send_json(400, {"ok": False, "error": "Missing manifest object"})
+                    return
+                pack_id = str(manifest.get("id") or "").strip().lower()
+                if not SAFE_ID_RE.match(pack_id):
+                    self._send_json(400, {"ok": False, "error": "Invalid pack id"})
+                    return
+                pack_dir = os.path.join(PACKS_DIR, pack_id)
+                os.makedirs(pack_dir, exist_ok=True)
+                saved_assets = {}
+                if isinstance(assets, dict):
+                    for fname, data_url in assets.items():
+                        fname_clean = str(fname).strip().lower()
+                        if not SAFE_ASSET_RE.match(fname_clean):
+                            continue
+                        if isinstance(data_url, str) and "," in data_url:
+                            _, b64 = data_url.split(",", 1)
+                            raw_bytes = base64.b64decode(b64)
+                            out_path = os.path.join(pack_dir, fname_clean)
+                            with open(out_path, "wb") as f:
+                                f.write(raw_bytes)
+                            saved_assets[fname_clean] = f"packs/{pack_id}/{fname_clean}"
+                manifest["updatedAtMs"] = int(time.time() * 1000)
+                manifest_path = os.path.join(pack_dir, "pack.json")
+                tmp_path = manifest_path + ".tmp"
+                with open(tmp_path, "wb") as f:
+                    f.write(json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"))
+                os.replace(tmp_path, manifest_path)
+                self._send_json(200, {"ok": True, "manifest": manifest, "savedAssets": saved_assets})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/v2/packs/delete":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+                pack_id = str(body.get("id") or "").strip().lower()
+                if not SAFE_ID_RE.match(pack_id):
+                    self._send_json(400, {"ok": False, "error": "Invalid pack id"})
+                    return
+                pack_dir = os.path.join(PACKS_DIR, pack_id)
+                if os.path.isdir(pack_dir):
+                    shutil.rmtree(pack_dir)
+                self._send_json(200, {"ok": True, "deleted": pack_id})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/v2/gemini/generate":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 4 * 1024 * 1024:
+                    self._send_json(400, {"ok": False, "error": "Invalid payload"})
+                    return
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                api_key = str(body.get("apiKey") or os.environ.get("GEMINI_API_KEY") or "").strip()
+                task = str(body.get("task") or "image").strip().lower()
+                prompt = str(body.get("prompt") or "").strip()
+                if not api_key:
+                    self._send_json(400, {"ok": False, "fallbackToManual": True, "error": "Brak klucza Google AI Studio API."})
+                    return
+                if not prompt:
+                    self._send_json(400, {"ok": False, "error": "Brak promptu."})
+                    return
+
+                if task == "plan":
+                    model = str(body.get("model") or "gemini-2.5-flash")
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                    payload = {
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.6}
+                    }
+                else:
+                    model = str(body.get("model") or "gemini-2.5-flash-image")
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                    payload = {
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}
+                    }
+
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST"
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=60) as resp:
+                        res_data = json.loads(resp.read().decode("utf-8"))
+                except urllib.error.HTTPError as he:
+                    err_txt = ""
+                    try:
+                        err_txt = he.read().decode("utf-8", errors="replace")[:400]
+                    except Exception:
+                        pass
+                    self._send_json(200, {
+                        "ok": False,
+                        "fallbackToManual": True,
+                        "statusCode": he.code,
+                        "error": f"Google AI Studio zwróciło kod {he.code}. Użyj darmowego trybu Asystenta Nano Banana (kopiuj prompt → wklej obrazek). Szczegóły: {err_txt}"
+                    })
+                    return
+                except Exception as exc:
+                    self._send_json(200, {
+                        "ok": False,
+                        "fallbackToManual": True,
+                        "error": f"Błąd połączenia z Google AI Studio: {exc}"
+                    })
+                    return
+
+                candidates = res_data.get("candidates") or []
+                parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+                if task == "plan":
+                    text_out = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                    self._send_json(200, {"ok": True, "text": text_out})
+                    return
+
+                for p in parts:
+                    inline = p.get("inlineData") or p.get("inline_data") if isinstance(p, dict) else None
+                    if isinstance(inline, dict) and inline.get("data"):
+                        mime = inline.get("mimeType") or inline.get("mime_type") or "image/png"
+                        self._send_json(200, {"ok": True, "imageDataUrl": f"data:{mime};base64,{inline['data']}"})
+                        return
+
+                self._send_json(200, {
+                    "ok": False,
+                    "fallbackToManual": True,
+                    "error": "Model nie zwrócił obrazu (limit darmowego tieru lub filtr bezpieczeństwa). Użyj darmowego trybu Asystenta Nano Banana."
+                })
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "fallbackToManual": True, "error": str(exc)})
+            return
+
         if parsed.path == "/api/v2/telemetry":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -162,6 +345,38 @@ class TimerRequestHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, {"ok": True})
             except Exception as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/v2/packs":
+            packs = []
+            if os.path.isdir(PACKS_DIR):
+                for entry in sorted(os.listdir(PACKS_DIR)):
+                    if not SAFE_ID_RE.match(entry):
+                        continue
+                    manifest_path = os.path.join(PACKS_DIR, entry, "pack.json")
+                    if os.path.isfile(manifest_path):
+                        try:
+                            with open(manifest_path, "r", encoding="utf-8") as f:
+                                packs.append(json.load(f))
+                        except Exception:
+                            pass
+            packs.sort(key=lambda p: p.get("updatedAtMs", 0), reverse=True)
+            self._send_json(200, {"packs": packs})
+            return
+
+        if parsed.path.startswith("/api/v2/packs/"):
+            pack_id = parsed.path[len("/api/v2/packs/"):].strip("/")
+            if SAFE_ID_RE.match(pack_id):
+                manifest_path = os.path.join(PACKS_DIR, pack_id, "pack.json")
+                if os.path.isfile(manifest_path):
+                    try:
+                        with open(manifest_path, "r", encoding="utf-8") as f:
+                            self._send_json(200, json.load(f))
+                        return
+                    except Exception as exc:
+                        self._send_json(500, {"error": str(exc)})
+                        return
+            self._send_json(404, {"error": "Pack not found"})
             return
 
         if parsed.path == "/api/v2/state":

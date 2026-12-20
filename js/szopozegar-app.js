@@ -1,47 +1,91 @@
 /**
  * Middle Layer Runtime (layer-szopozegar.html):
  * - Compact transparent SzopoZegar widget (no X/Y/scale controls, zero menus)
+ * - Supports both Classic Raccoon default theme and AI Animation Packs (packs/<id>/pack.json)
  * - Automatic Radio playback from persisted state with safe .play().catch()
  *   broadcasting audio status ('playing' | 'blocked' | 'paused' | 'loading' | 'error' | 'stopped') back to config.html
+ * - Supports ?qa=1 sandbox mode for Agent 2 (Assembler & QA Tester) inside config.html
  */
 (function () {
   'use strict';
 
-  const isPreviewIframe = new URLSearchParams(window.location.search).get('preview') === '1';
-  const bus = window.SzopoState.createBus(isPreviewIframe ? 'preview-szopozegar' : 'layer-szopozegar');
+  const params = new URLSearchParams(window.location.search);
+  const isPreviewIframe = params.get('preview') === '1';
+  const isQaIframe = params.get('qa') === '1';
+  const bus = window.SzopoState.createBus(isQaIframe ? 'qa-szopozegar' : (isPreviewIframe ? 'preview-szopozegar' : 'layer-szopozegar'));
   const { formatTime, formatDurationShort } = window.SzopoPresets;
 
   const widgetRoot = document.getElementById('widget-root');
+  const stageEl = document.getElementById('stage');
   const raccoonWrap = document.getElementById('raccoon-wrap');
+  const raccoonImg = document.getElementById('raccoon-img');
   const pawWrap = document.getElementById('paw-wrap');
+  const pawImg = document.getElementById('paw-img');
+  const cakeShadow = document.getElementById('cake-shadow');
+  const cakePlateImg = document.getElementById('cake-plate-img');
   const cakeWrap = document.getElementById('cake-wrap');
+  const cakeImg = document.getElementById('cake-img');
   const cakeBitePath = document.getElementById('cake-bite-path');
+  const timerBox = document.getElementById('timer-box');
   const timerEl = document.getElementById('timer');
   const statusLabelEl = document.getElementById('status-label');
   const subtitleLabelEl = document.getElementById('subtitle-label');
   const coinBankPill = document.getElementById('coin-bank-pill');
   const radioAudio = document.getElementById('radio-audio');
 
+  const renderer = window.SzopoRenderer.createRenderer({
+    widgetRoot,
+    stageEl,
+    raccoonWrap,
+    raccoonImg,
+    pawWrap,
+    pawImg,
+    cakeShadow,
+    cakePlateImg,
+    cakeWrap,
+    cakeImg,
+    cakeBitePath,
+    timerBox
+  });
+
   let raccoonTimer = null;
   let pawTimer = null;
   let lastRadioKey = '';
+  let fetchedPackCache = {};
+  let pendingPackFetchId = '';
 
-  function buildCakeBitePath(cutX) {
-    const bites = 4;
-    const step = 1 / bites;
-    const rx = 0.055;
-    const ry = step * 0.5;
-    const xBase = Math.max(0.02, cutX - rx * 0.45);
-    let d = `M ${xBase.toFixed(4)} 0 L 1 0 L 1 1 L ${xBase.toFixed(4)} 1`;
-    for (let i = bites; i >= 1; i--) {
-      const yTop = ((i - 1) * step).toFixed(4);
-      d += ` A ${rx.toFixed(4)} ${ry.toFixed(4)} 0 0 0 ${xBase.toFixed(4)} ${yTop}`;
+  function resolveAndApplyPack(state) {
+    const wp = state.widgetPack || {};
+    if (wp.mode !== 'ai_pack' || !wp.activePackId || wp.activePackId === 'classic-raccoon') {
+      renderer.applyPack(window.SzopoRenderer.CLASSIC_RACCOON_PACK);
+      return;
     }
-    return d + ' Z';
+    if (wp.activeManifest && wp.activeManifest.id === wp.activePackId) {
+      renderer.applyPack(wp.activeManifest);
+      return;
+    }
+    if (fetchedPackCache[wp.activePackId]) {
+      renderer.applyPack(fetchedPackCache[wp.activePackId]);
+      return;
+    }
+    if (pendingPackFetchId !== wp.activePackId) {
+      pendingPackFetchId = wp.activePackId;
+      fetch('/api/v2/packs/' + encodeURIComponent(wp.activePackId), { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((manifest) => {
+          if (manifest && manifest.id) {
+            fetchedPackCache[manifest.id] = manifest;
+            renderer.applyPack(manifest);
+          }
+        })
+        .catch(() => {})
+        .finally(() => { pendingPackFetchId = ''; });
+    }
   }
 
   function renderWidget(state) {
     window.SzopoThemes.applyThemeCssVars(state.theme);
+    resolveAndApplyPack(state);
 
     const t = state.timer || {};
     const eff = bus.computeEffectiveSeconds(t);
@@ -63,18 +107,7 @@
     }
 
     const ratio = Math.max(0, Math.min(1, eff / maxSec));
-    if (ratio >= 0.999) {
-      cakeWrap.style.clipPath = 'none';
-      cakeWrap.style.opacity = '1';
-    } else if (ratio <= 0) {
-      cakeWrap.style.clipPath = 'inset(0px 0px 0px 100%)';
-      cakeWrap.style.opacity = '0';
-    } else {
-      const cutX = 0.105 + (1 - ratio) * 0.79;
-      cakeBitePath.setAttribute('d', buildCakeBitePath(cutX));
-      cakeWrap.style.clipPath = 'url(#cake-bite-clip)';
-      cakeWrap.style.opacity = '1';
-    }
+    renderer.applyDepletion(ratio);
 
     widgetRoot.classList.toggle('paused-state', !t.running || eff <= 0);
 
@@ -102,11 +135,67 @@
   }
 
   raccoonWrap.addEventListener('animationend', (e) => {
-    if (e.animationName === 'excitedJump') raccoonWrap.classList.remove('excited-bounce');
+    if (e.animationName === 'excitedJump' || e.animationName === 'packCharBounce') {
+      raccoonWrap.classList.remove('excited-bounce');
+    }
   });
   pawWrap.addEventListener('animationend', (e) => {
-    if (e.animationName === 'pawReach' && pawWrap.classList.contains('paw-fast')) pawWrap.classList.remove('paw-fast');
+    if ((e.animationName === 'pawReach' || e.animationName === 'packArmReach') && pawWrap.classList.contains('paw-fast')) {
+      pawWrap.classList.remove('paw-fast');
+    }
   });
+
+  // ==================== QA SANDBOX PROTOCOL (only active when ?qa=1) ====================
+  if (isQaIframe) {
+    let qaErrors = [];
+    window.addEventListener('error', (e) => qaErrors.push(String(e.message || 'JS error')));
+    window.addEventListener('unhandledrejection', (e) => qaErrors.push(String(e.reason || 'Promise rejection')));
+
+    function waitImagesReady(timeoutMs) {
+      const imgs = [raccoonImg, pawImg, cakePlateImg, cakeImg].filter((i) => i && i.style.display !== 'none' && i.getAttribute('src'));
+      return Promise.all(imgs.map((img) => new Promise((resolve) => {
+        if (img.complete && img.naturalWidth > 0) return resolve();
+        const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', done); resolve(); };
+        img.addEventListener('load', done);
+        img.addEventListener('error', done);
+        setTimeout(done, timeoutMs || 3500);
+      })));
+    }
+
+    window.addEventListener('message', async (ev) => {
+      const data = ev.data;
+      if (!data || data.channel !== 'szopo_qa') return;
+
+      if (data.cmd === 'load_pack') {
+        qaErrors = [];
+        widgetRoot.classList.remove('qa-peak-pose');
+        renderer.applyPack(data.manifest);
+        await waitImagesReady(4000);
+        if (typeof data.ratio === 'number') renderer.applyDepletion(data.ratio);
+        widgetRoot.classList.toggle('paused-state', !!data.paused);
+        if (data.peakPose) widgetRoot.classList.add('qa-peak-pose');
+        if (data.excited) triggerExcitedRaccoon();
+        if (data.statusLabel !== undefined) statusLabelEl.textContent = data.statusLabel;
+        if (data.timerText !== undefined) {
+          timerEl.textContent = data.timerText;
+          timerEl.classList.toggle('end-text-mode', !!data.endMode);
+        }
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.parent.postMessage({
+              channel: 'szopo_qa',
+              reqId: data.reqId,
+              geometry: renderer.measureGeometry(),
+              errors: qaErrors.slice()
+            }, '*');
+          });
+        });
+      }
+    });
+
+    window.parent.postMessage({ channel: 'szopo_qa', ready: true }, '*');
+    return;
+  }
 
   // ==================== AUTOMATIC RADIO HANDLING (only in live layer, muted in config.html iframe preview) ====================
   function reportAudioStatus(status, stationName) {
@@ -179,7 +268,7 @@
 
   setInterval(() => {
     renderWidget(bus.getState());
-  }, 250);
+  }, 500);
 
   const initial = bus.getState();
   renderWidget(initial);

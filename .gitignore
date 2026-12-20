@@ -3,6 +3,7 @@ config.json
 config.json.tmp
 config-v2.json
 config-v2.json.tmp
+packs/
 
 # Pliki tymczasowe i paczki wydaniowe
 __pycache__/

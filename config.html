@@ -140,6 +140,132 @@
           </div>
         </div>
 
+        <div class="card" id="card-widget-pack">
+          <h3 class="card-title">Wygląd i Animacja SzopoZegara (Domyślny / AI)</h3>
+          <div class="field">
+            <label for="sel-widget-mode">Wybierz motyw warstwy SzopoZegar:</label>
+            <select id="sel-widget-mode">
+              <option value="default">🦝 Domyślny SzopoZegar (Klasyczny szop i ciasto)</option>
+              <option value="ai_manual">✨ Kreator AI — Darmowy Asystent Nano Banana (0 zł, bez klucza API)</option>
+              <option value="ai_auto">⚡ Kreator AI — Pełny Automat (Google AI Studio API — opcjonalny)</option>
+              <optgroup id="optgrp-saved-packs" label="📦 Zapisane motywy AI"></optgroup>
+            </select>
+          </div>
+
+          <!-- Adaptive View A: Default Classic Raccoon -->
+          <div id="pack-view-default" class="pack-mode-box">
+            <div class="guide-banner">
+              <strong>Tryb domyślny aktywny.</strong> Warstwa <code>layer-szopozegar.html</code> wyświetla klasycznego szopa z ruchomą łapką i ciastem ze śladami ugryzień — bez dodatkowej konfiguracji.
+              <div class="hint" style="margin-top:4px;">Chcesz własną animację (np. kotek jedzący ramen lub smok topiący lód)? Wybierz <strong>Kreator AI</strong> z listy powyżej.</div>
+            </div>
+          </div>
+
+          <!-- Adaptive View B: Saved AI Pack Details & Quick Fine-Tune -->
+          <div id="pack-view-saved" class="pack-mode-box" style="display:none;">
+            <div class="guide-banner">
+              <div class="row" style="justify-content:space-between;">
+                <strong id="lbl-saved-pack-name">Motyw AI</strong>
+                <span id="badge-saved-pack-qa" class="badge ok">✓ Zweryfikowany</span>
+              </div>
+              <div class="hint" id="lbl-saved-pack-meta" style="margin-top:4px;">Aktywny na warstwie layer-szopozegar.html.</div>
+            </div>
+            <div class="sprite-grid-4" id="saved-pack-thumbs" style="margin:8px 0;"></div>
+            <div class="row" style="margin-bottom:6px;">
+              <div class="field" style="margin:0;">
+                <label for="rng-pack-arm-x">Dostrojenie łapki X (<span id="val-pack-arm-x">0</span>px)</label>
+                <input id="rng-pack-arm-x" type="range" min="-40" max="40" value="0">
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="rng-pack-arm-y">Dostrojenie łapki Y (<span id="val-pack-arm-y">0</span>px)</label>
+                <input id="rng-pack-arm-y" type="range" min="-40" max="40" value="0">
+              </div>
+            </div>
+            <div class="row-wrap">
+              <button id="btn-saved-pack-apply-labels" type="button" class="btn btn-sm btn-success">Użyj tekstów motywu na zegarze</button>
+              <button id="btn-saved-pack-delete" type="button" class="btn btn-sm btn-danger">Usuń motyw</button>
+            </div>
+          </div>
+
+          <!-- Adaptive View C: AI Animation Wizard (Manual 0 zł OR Auto API) -->
+          <div id="pack-view-wizard" class="pack-mode-box" style="display:none;">
+            <div id="wizard-guide-manual" class="guide-banner">
+              <strong>Jak to działa (0 zł, bez klucza API):</strong>
+              <ol class="guide-steps">
+                <li><strong>Krok 1 (Agent 1):</strong> Wpisz swój pomysł — aplikacja ułoży plan animacji i gotowy prompt 2×2.</li>
+                <li><strong>Krok 2 (Nano Banana):</strong> Skopiuj prompt, wygeneruj obrazek za darmo w Gemini i wklej go tutaj (<code>Ctrl+V</code> lub przeciągnij) — aplikacja sama wytnie tło.</li>
+                <li><strong>Krok 3 (Agent 2 QA):</strong> Kliknij „Złóż i przetestuj” — Agent 2 sprawdzi 5 stanów i aktywuje gotową animację.</li>
+              </ol>
+            </div>
+
+            <div id="wizard-guide-auto" class="guide-banner" style="display:none;">
+              <strong>Tryb automatyczny (opcjonalny klucz Google AI Studio):</strong>
+              <div class="hint" style="margin-top:3px;">Wklej swój klucz z <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#ff9ec4;">aistudio.google.com/apikey</a> (zapisywany wyłącznie lokalnie). Dopóki klucz jest pusty, przycisk automatu jest wyszarzony — zawsze możesz użyć darmowego wklejenia w Kroku 2.</div>
+              <div class="row" style="margin-top:6px;">
+                <input id="inp-gemini-key" type="password" placeholder="Wklej opcjonalny klucz Google AI Studio (AIza...)">
+                <button id="btn-save-gemini-key" type="button" class="btn btn-sm" style="flex:0.45;">Zapisz klucz</button>
+              </div>
+            </div>
+
+            <!-- STEP 1: Agent 1 Planner -->
+            <div class="wizard-step">
+              <div class="wizard-step-head"><span class="step-num">1</span> Agent 1 — Planista Animacji</div>
+              <div class="field">
+                <label for="inp-pack-prompt">Opisz wymarzoną scenę-zegar:</label>
+                <div class="row">
+                  <input id="inp-pack-prompt" type="text" placeholder="np. uroczy kotek jedzący gorący ramen">
+                  <button id="btn-pack-plan" type="button" class="btn btn-primary btn-sm" style="flex:0.55;">&#10024; Zaplanuj</button>
+                </div>
+              </div>
+              <div class="row-wrap" style="margin-bottom:6px;">
+                <button type="button" class="btn btn-sm pack-idea-chip" data-idea="uroczy kotek jedzący gorący ramen">🍜 Kotek i ramen</button>
+                <button type="button" class="btn btn-sm pack-idea-chip" data-idea="kosmita pijący kolorowe bubble tea">🧋 Bubble tea</button>
+                <button type="button" class="btn btn-sm pack-idea-chip" data-idea="mały smoczek topiący kostkę lodu">🐉 Smok i lód</button>
+                <button type="button" class="btn btn-sm pack-idea-chip" data-idea="wesoły piesek jedzący pizzę">🍕 Piesek i pizza</button>
+              </div>
+              <div id="pack-plan-output" style="display:none;">
+                <div id="pack-plan-summary" class="hint" style="color:#e5e7eb; margin-bottom:6px;"></div>
+                <label for="txt-nb-prompt" style="font-size:11px; color:#ff9ec4; font-weight:700; display:block; margin-bottom:3px;">Gotowy prompt 2×2 dla Nano Banana:</label>
+                <textarea id="txt-nb-prompt" rows="4" readonly class="prompt-area"></textarea>
+                <div class="row-wrap" style="margin-top:6px;">
+                  <button id="btn-copy-nb-prompt" type="button" class="btn btn-sm btn-primary">&#128203; Kopiuj prompt</button>
+                  <a href="https://gemini.google.com/app" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">&#127775; Otwórz Gemini / Nano Banana &#8599;</a>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2: Nano Banana Graphics & 2x2 Processor -->
+            <div class="wizard-step">
+              <div class="wizard-step-head"><span class="step-num">2</span> Grafika (Nano Banana 2×2 → Wycinanie tła)</div>
+              <div id="pack-auto-gen-wrap" style="display:none; margin-bottom:8px;">
+                <button id="btn-pack-auto-gen" type="button" class="btn btn-primary" style="width:100%;" disabled title="Wpisz klucz Google AI Studio powyżej, aby odblokować">
+                  &#9889; Generuj automatycznie w Nano Banana (API)
+                </button>
+                <div id="lbl-auto-gen-hint" class="hint">Opcja wyszarzona — wklej opcjonalny klucz Google AI Studio powyżej lub użyj darmowego wklejenia poniżej.</div>
+              </div>
+              <div id="drop-nb-sheet" class="drop-zone" tabindex="0">
+                <div><strong>Przeciągnij obrazek 2×2 z Nano Banana tutaj</strong>, kliknij aby wybrać plik lub naciśnij <code>Ctrl+V</code></div>
+                <div class="hint">Aplikacja sama potnie siatkę 2×2, usunie tło (32-bit RGBA) i przytnie 4 elementy.</div>
+                <input id="inp-nb-file" type="file" accept="image/*" style="display:none;">
+              </div>
+              <div class="row-wrap" style="margin-top:6px;">
+                <button id="btn-pack-demo-sheet" type="button" class="btn btn-sm">&#127912; Wygeneruj arkusz testowy (offline demo)</button>
+                <span id="lbl-sprite-status" class="hint" style="margin:0;"></span>
+              </div>
+              <div class="sprite-grid-4" id="wizard-sprite-thumbs" style="margin-top:8px; display:none;"></div>
+            </div>
+
+            <!-- STEP 3: Agent 2 Assembler & QA Tester -->
+            <div class="wizard-step">
+              <div class="wizard-step-head"><span class="step-num">3</span> Agent 2 — Monter i Tester QA</div>
+              <button id="btn-pack-qa-run" type="button" class="btn btn-success" style="width:100%;" disabled>
+                &#128295; Złóż, przetestuj i aktywuj animację (Agent 2 QA)
+              </button>
+              <div id="lbl-qa-progress" class="hint" style="margin-top:6px;">Najpierw wykonaj Krok 1 (Plan) oraz Krok 2 (Wklej obrazek 2×2 lub kliknij demo).</div>
+              <ul id="qa-checks-list" class="qa-checks" style="display:none;"></ul>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <h3 class="card-title">Przelicznik monet na czas</h3>
           <div class="row">
@@ -397,10 +523,18 @@
     </div>
   </aside>
 
+  <!-- Hidden sandboxed QA iframe used exclusively by Agent 2 (Assembler & QA Tester) -->
+  <iframe id="qa-sandbox-frame" title="Agent 2 QA Sandbox" style="position:fixed; left:-9999px; top:-9999px; width:500px; height:380px; border:0; opacity:0; pointer-events:none;"></iframe>
+
   <script src="js/sanitize.js"></script>
   <script src="js/presets.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/szopozegar-renderer.js"></script>
+  <script src="js/ai-pack-planner.js"></script>
+  <script src="js/sprite-processor.js"></script>
+  <script src="js/ai-pack-qa.js"></script>
   <script src="js/config-app.js"></script>
+  <script src="js/config-pack-wizard.js"></script>
 </body>
 </html>

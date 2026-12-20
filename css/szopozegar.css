@@ -83,6 +83,37 @@ body.szopozegar-page {
   animation: pawReach 0.72s ease-in-out 3 !important;
 }
 
+/* Custom AI Pack animation rules (driven by CSS custom properties from pack.json) */
+#widget-root.custom-pack-mode #paw-wrap {
+  animation: packArmReach var(--pack-reach-dur, 2.6s) ease-in-out infinite;
+}
+
+#widget-root.custom-pack-mode #paw-wrap.paw-fast {
+  animation: packArmReach 0.72s ease-in-out 3 !important;
+}
+
+#widget-root.custom-pack-mode #raccoon-wrap.excited-bounce {
+  animation: packCharBounce 0.42s ease-in-out 3 !important;
+}
+
+@keyframes packArmReach {
+  0%, 100% { transform: translate(0px, 0px) rotate(2deg) scaleX(0.97); }
+  45%      { transform: translate(var(--pack-reach-tx, 20px), var(--pack-reach-ty, -4px)) rotate(var(--pack-reach-rot, -8deg)) scaleX(var(--pack-reach-sx, 1.08)); }
+  62%      { transform: translate(calc(var(--pack-reach-tx, 20px) * 0.8), calc(var(--pack-reach-ty, -4px) * 0.7)) rotate(calc(var(--pack-reach-rot, -8deg) * 0.6)) scaleX(1.03); }
+  85%      { transform: translate(0px, 0px) rotate(3deg) scaleX(0.96); }
+}
+
+@keyframes packCharBounce {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50%      { transform: translateY(var(--pack-jump-px, -14px)) scale(1.05); }
+}
+
+/* QA inspection freeze helper (used only by Agent 2 inside ?qa=1 sandbox iframe) */
+#widget-root.qa-peak-pose #paw-wrap {
+  animation: none !important;
+  transform: translate(var(--pack-reach-tx, 20px), var(--pack-reach-ty, -4px)) rotate(var(--pack-reach-rot, -8deg)) scaleX(var(--pack-reach-sx, 1.08)) !important;
+}
+
 #cake-shadow {
   position: absolute;
   left: 224px;
