@@ -36,25 +36,29 @@
     <div class="preview-stage-wrap">
       <!-- Live 9:16 stacked preview of the 3 independent HTML layers -->
       <div class="phone-frame" id="phone-frame" aria-label="Podgląd na żywo 9:16">
-        <iframe id="prev-bg" class="layer-iframe" src="layer-background.html" title="Warstwa Tła"></iframe>
-        <iframe id="prev-szopo" class="layer-iframe szopo-frame" src="layer-szopozegar.html?preview=1" title="Warstwa SzopoZegara"></iframe>
-        <iframe id="prev-border" class="layer-iframe" src="layer-border-alerts.html" title="Warstwa Ramki i Alertów"></iframe>
+        <div id="preview-zoom-pill" class="preview-zoom-pill" style="display:none;">Skala: 100%</div>
+        <div id="preview-world" class="preview-world">
+          <div id="preview-screen-guide" class="preview-screen-guide" style="display:none;"><span>1080×1920</span></div>
+          <iframe id="prev-bg" class="layer-iframe" src="layer-background.html" title="Warstwa Tła"></iframe>
+          <iframe id="prev-szopo" class="layer-iframe szopo-frame" src="layer-szopozegar.html?preview=1" title="Warstwa SzopoZegara"></iframe>
+          <iframe id="prev-border" class="layer-iframe" src="layer-border-alerts.html" title="Warstwa Ramki i Alertów"></iframe>
 
-        <!-- Interactive free-form resize & drag overlay (lives ONLY in config.html, never in live layers) -->
-        <div id="preview-editor-overlay" class="editor-overlay" style="display:none;">
-          <div id="editor-rect-box" class="editor-rect-box" style="display:none;">
-            <div class="editor-dim-pill" id="editor-dim-pill">1080 × 1920</div>
-            <div class="rh rh-nw" data-dir="nw" title="Skaluj po przekątnej"></div>
-            <div class="rh rh-n"  data-dir="n"  title="Skaluj pionowo"></div>
-            <div class="rh rh-ne" data-dir="ne" title="Skaluj po przekątnej"></div>
-            <div class="rh rh-e"  data-dir="e"  title="Skaluj poziomo"></div>
-            <div class="rh rh-se" data-dir="se" title="Skaluj po przekątnej"></div>
-            <div class="rh rh-s"  data-dir="s"  title="Skaluj pionowo"></div>
-            <div class="rh rh-sw" data-dir="sw" title="Skaluj po przekątnej"></div>
-            <div class="rh rh-w"  data-dir="w"  title="Skaluj poziomo"></div>
-          </div>
-          <div id="editor-name-handle" class="editor-name-handle" style="display:none;" title="Przeciągnij nazwę streamera w dowolne miejsce">
-            &#10021; <span id="editor-name-preview">@szopozegar</span>
+          <!-- Interactive free-form resize & drag overlay (lives ONLY in config.html, never in live layers) -->
+          <div id="preview-editor-overlay" class="editor-overlay" style="display:none;">
+            <div id="editor-rect-box" class="editor-rect-box" style="display:none;">
+              <div class="editor-dim-pill" id="editor-dim-pill">1080 × 1920</div>
+              <div class="rh rh-nw" data-dir="nw" title="Skaluj po przekątnej"></div>
+              <div class="rh rh-n"  data-dir="n"  title="Skaluj pionowo"></div>
+              <div class="rh rh-ne" data-dir="ne" title="Skaluj po przekątnej"></div>
+              <div class="rh rh-e"  data-dir="e"  title="Skaluj poziomo"></div>
+              <div class="rh rh-se" data-dir="se" title="Skaluj po przekątnej"></div>
+              <div class="rh rh-s"  data-dir="s"  title="Skaluj pionowo"></div>
+              <div class="rh rh-sw" data-dir="sw" title="Skaluj po przekątnej"></div>
+              <div class="rh rh-w"  data-dir="w"  title="Skaluj poziomo"></div>
+            </div>
+            <div id="editor-name-handle" class="editor-name-handle" style="display:none;" title="Przeciągnij nazwę streamera w dowolne miejsce">
+              &#10021; <span id="editor-name-preview">@szopozegar</span>
+            </div>
           </div>
         </div>
       </div>
@@ -406,8 +410,11 @@
             <input id="inp-theme-prompt" type="text" placeholder="np. cyberpunk neonowy fiolet i turkus, przytulny las, złoty VIP...">
           </div>
           <div class="row-wrap" style="margin-bottom:8px;">
+            <button type="button" class="chip theme-chip" data-prompt="świąteczna ramka boże narodzenie choinka bombki">&#127876; Świąteczny</button>
+            <button type="button" class="chip theme-chip" data-prompt="halloween dynie nietoperze straszna noc">&#127875; Halloween</button>
+            <button type="button" class="chip theme-chip" data-prompt="sakura kwiat wiśni różowe płatki japonia">&#127800; Sakura</button>
             <button type="button" class="chip theme-chip" data-prompt="cyberpunk neonowy fiolet i turkus gaming">&#9889; Cyber</button>
-            <button type="button" class="chip theme-chip" data-prompt="słodki pastelowy róż kawaii serduszka">&#127800; Kawaii</button>
+            <button type="button" class="chip theme-chip" data-prompt="słodki pastelowy róż kawaii serduszka">&#128150; Kawaii</button>
             <button type="button" class="chip theme-chip" data-prompt="przytulny las jesienny szop liście">&#127794; Las</button>
             <button type="button" class="chip theme-chip" data-prompt="luksusowy złoty VIP diamenty">&#128081; VIP</button>
             <button type="button" class="chip theme-chip" data-prompt="zimowy lód błękit śnieżynki">&#10052;&#65039; Lód</button>
@@ -456,6 +463,9 @@
             <div class="field" style="margin:0;">
               <label for="sel-bg-pattern">Wzór tła</label>
               <select id="sel-bg-pattern">
+                <option value="christmas-scene">🎄 Scena Świąteczna (choinki i bombki)</option>
+                <option value="halloween-night">🎃 Noc Halloween (księżyc i nietoperze)</option>
+                <option value="sakura-petals">🌸 Płatki Sakury (gałązki wiśni)</option>
                 <option value="soft-orbs">Miękkie kule</option>
                 <option value="cyber-grid">Siatka Cyber</option>
                 <option value="starfield">Gwiazdy / Kosmos</option>
@@ -514,14 +524,29 @@
 
         <div class="card">
           <h3 class="card-title">Ustawienia Obwódki (layer-border-alerts.html)</h3>
-          <label class="check-row" style="margin-top:0; margin-bottom:8px;">
+          <label class="check-row" style="margin-top:0; margin-bottom:4px;">
             <input id="chk-border-on" type="checkbox" checked>
-            <span>Pokaż obwódkę ekranu</span>
+            <span>Pokaż warstwę obwódki (całość)</span>
           </label>
+          <label class="check-row" style="margin-top:0; margin-bottom:4px;">
+            <input id="chk-border-ring" type="checkbox" checked>
+            <span>Pokaż linię ramki (odznacz, aby zostawić same ozdoby i cząsteczki)</span>
+          </label>
+          <label class="check-row" style="margin-top:0; margin-bottom:8px;">
+            <input id="chk-border-particles" type="checkbox" checked>
+            <span>Pokaż elementy dynamiczne / cząsteczki</span>
+          </label>
+          <div class="field">
+            <label for="inp-border-thickness">Grubość obwódki: <span id="lbl-border-thickness">8px</span></label>
+            <input id="inp-border-thickness" type="range" min="0" max="24" step="1" value="8">
+          </div>
           <div class="row" style="margin-bottom:8px;">
             <div class="field" style="margin:0;">
               <label for="sel-border-style">Styl ramki</label>
               <select id="sel-border-style">
+                <option value="christmas-festive">🎄 Świąteczna (czerwono-złoto-zielona)</option>
+                <option value="halloween-spooky">🎃 Halloween (dynia i fiolet)</option>
+                <option value="sakura-blossom">🌸 Sakura (kwiat wiśni)</option>
                 <option value="kawaii-sparkle">Kawaii</option>
                 <option value="neon-glow">Neonowy blask</option>
                 <option value="cyber-hud">Cyber HUD</option>
@@ -536,6 +561,9 @@
               <label for="sel-border-motif">Ozdoby rogów</label>
               <select id="sel-border-motif">
                 <option value="auto">Automatyczne</option>
+                <option value="christmas">🎄 Świąteczne (ostrokrzew i bombki)</option>
+                <option value="halloween">🎃 Halloween (dynia i pajęczyna)</option>
+                <option value="sakura">🌸 Gałązka Sakury</option>
                 <option value="hearts">Serduszka</option>
                 <option value="stars">Gwiazdki</option>
                 <option value="cyber">Cyber</option>

@@ -55,12 +55,39 @@
       background: { pattern: 'royal-bokeh', nameStyle: 'royal-gold' }
     },
     {
+      id: 'christmas',
+      name: 'Świąteczny (Boże Narodzenie)',
+      keys: ['swiat', 'swiet', 'boze', 'mikolaj', 'choink', 'gwiazdk', 'christmas', 'xmas', 'santa', 'koled', 'wigil', 'renifer', 'bombk', 'prezenty'],
+      colors: { primary: '#e63946', secondary: '#1b8a4b', accent: '#ffd166', stroke: '#3d0814', bgDark: '#0b1f18', bgMid: '#183d2c' },
+      typography: 'royal',
+      border: { style: 'christmas-festive', motif: 'christmas', thickness: 9, radius: 24, inset: 12, glow: 22, animated: true, particles: true, ringVisible: true },
+      background: { pattern: 'christmas-scene', nameStyle: 'royal-gold' }
+    },
+    {
+      id: 'halloween',
+      name: 'Halloween (Dynie i Nietoperze)',
+      keys: ['hallow', 'dyni', 'duch', 'nietoperz', 'strasz', 'spooky', 'pumpkin', 'witch', 'czarownic'],
+      colors: { primary: '#fb8500', secondary: '#7b2cbf', accent: '#ffe066', stroke: '#240046', bgDark: '#120821', bgMid: '#2a1247' },
+      typography: 'playful',
+      border: { style: 'halloween-spooky', motif: 'halloween', thickness: 8, radius: 22, inset: 12, glow: 24, animated: true, particles: true, ringVisible: true },
+      background: { pattern: 'halloween-night', nameStyle: 'neon-glow' }
+    },
+    {
+      id: 'sakura',
+      name: 'Sakura (Kwiat Wiśni)',
+      keys: ['sakur', 'wisn', 'kwiat', 'wiosn', 'japon', 'blossom', 'flower', 'anime'],
+      colors: { primary: '#ffb3c6', secondary: '#fb6f92', accent: '#fff0f3', stroke: '#590d22', bgDark: '#260c1a', bgMid: '#4d1935' },
+      typography: 'playful',
+      border: { style: 'sakura-blossom', motif: 'sakura', thickness: 7, radius: 28, inset: 12, glow: 18, animated: true, particles: true, ringVisible: true },
+      background: { pattern: 'sakura-petals', nameStyle: 'kawaii-pill' }
+    },
+    {
       id: 'ice',
       name: 'Zimowy Lód',
-      keys: ['zim', 'lod', 'snieg', 'sniez', 'mroz', 'swiat', 'winter', 'ice', 'frost', 'blekit'],
+      keys: ['zim', 'lod', 'snieg', 'sniez', 'mroz', 'winter', 'ice', 'frost', 'blekit'],
       colors: { primary: '#90e0ef', secondary: '#0077b6', accent: '#ffffff', stroke: '#03045e', bgDark: '#061529', bgMid: '#0d2b4e' },
       typography: 'clean',
-      border: { style: 'ice-crystal', motif: 'snowflakes', thickness: 8, radius: 24, inset: 12, glow: 24, animated: true, particles: true },
+      border: { style: 'ice-crystal', motif: 'snowflakes', thickness: 8, radius: 24, inset: 12, glow: 24, animated: true, particles: true, ringVisible: true },
       background: { pattern: 'aurora-wave', nameStyle: 'neon-glow' }
     },
     {
@@ -154,6 +181,7 @@
       typography: base.typography,
       border: Object.assign({
         enabled: true,
+        ringVisible: true,
         badgeText: '',
         badgePos: 'top',
         rect: { x: 0, y: 0, w: 1080, h: 1920 }
@@ -268,14 +296,17 @@
     const colors = Object.assign({}, theme.colors);
 
     const borderToBg = {
-      'cyber-hud':      { pattern: 'cyber-grid', nameStyle: 'cyber-tag', typography: 'cyber' },
-      'kawaii-sparkle': { pattern: 'soft-orbs', nameStyle: 'kawaii-pill', typography: 'playful' },
-      'cozy-forest':    { pattern: 'forest-mist', nameStyle: 'cozy-wood', typography: 'playful' },
-      'royal-gold':     { pattern: 'royal-bokeh', nameStyle: 'royal-gold', typography: 'royal' },
-      'ice-crystal':    { pattern: 'aurora-wave', nameStyle: 'neon-glow', typography: 'clean' },
-      'fire-ember':     { pattern: 'ember-glow', nameStyle: 'cyber-tag', typography: 'cyber' },
-      'neon-glow':      { pattern: 'starfield', nameStyle: 'neon-glow', typography: 'playful' },
-      'minimal-glass':  { pattern: 'soft-orbs', nameStyle: 'minimal-clean', typography: 'clean' }
+      'christmas-festive': { pattern: 'christmas-scene', nameStyle: 'royal-gold', typography: 'royal' },
+      'halloween-spooky':  { pattern: 'halloween-night', nameStyle: 'neon-glow', typography: 'playful' },
+      'sakura-blossom':    { pattern: 'sakura-petals', nameStyle: 'kawaii-pill', typography: 'playful' },
+      'cyber-hud':         { pattern: 'cyber-grid', nameStyle: 'cyber-tag', typography: 'cyber' },
+      'kawaii-sparkle':    { pattern: 'soft-orbs', nameStyle: 'kawaii-pill', typography: 'playful' },
+      'cozy-forest':       { pattern: 'forest-mist', nameStyle: 'cozy-wood', typography: 'playful' },
+      'royal-gold':        { pattern: 'royal-bokeh', nameStyle: 'royal-gold', typography: 'royal' },
+      'ice-crystal':       { pattern: 'aurora-wave', nameStyle: 'neon-glow', typography: 'clean' },
+      'fire-ember':        { pattern: 'ember-glow', nameStyle: 'cyber-tag', typography: 'cyber' },
+      'neon-glow':         { pattern: 'starfield', nameStyle: 'neon-glow', typography: 'playful' },
+      'minimal-glass':     { pattern: 'soft-orbs', nameStyle: 'minimal-clean', typography: 'clean' }
     };
 
     const matched = borderToBg[bStyle] || borderToBg['neon-glow'];
@@ -295,7 +326,45 @@
   function buildCornerSvg(motif, primary, secondary, accent) {
     if (motif === 'none') return '';
     let raw = '';
-    if (motif === 'cyber') {
+    if (motif === 'christmas') {
+      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+        <path d="M8 58 C12 32, 26 14, 62 10" stroke="#1b8a4b" stroke-width="6" stroke-linecap="round"/>
+        <path d="M12 46 C6 34, 16 24, 26 30 C20 38, 16 44, 12 46 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
+        <path d="M24 26 C26 12, 42 10, 44 22 C36 26, 28 28, 24 26 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
+        <path d="M40 16 C48 6, 62 10, 60 20 C52 22, 44 20, 40 16 Z" fill="#1b8a4b" stroke="#0d4a26" stroke-width="2"/>
+        <circle cx="24" cy="26" r="5" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="31" cy="31" r="4.5" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="22" cy="35" r="4.5" fill="#d62828" stroke="#ffffff" stroke-width="1.5"/>
+        <line x1="48" y1="18" x2="48" y2="30" stroke="${accent}" stroke-width="2"/>
+        <circle cx="48" cy="39" r="10" fill="${primary}" stroke="${accent}" stroke-width="2.5"/>
+        <path d="M41 37 Q48 43 55 37" stroke="${accent}" stroke-width="2" fill="none"/>
+        <path d="M64 26 L66 32 L72 34 L66 36 L64 42 L62 36 L56 34 L62 32 Z" fill="${accent}"/>
+      </svg>`;
+    } else if (motif === 'halloween') {
+      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+        <path d="M4 4 L64 4 M4 4 L4 64 M4 4 L46 46 M4 24 Q24 24 24 4 M4 44 Q40 40 44 4" stroke="rgba(255,255,255,0.45)" stroke-width="1.6"/>
+        <ellipse cx="28" cy="36" rx="16" ry="13" fill="${primary}" stroke="#3b1100" stroke-width="2.5"/>
+        <path d="M28 23 C28 16, 33 15, 35 19" stroke="#2a9d5c" stroke-width="3.5" stroke-linecap="round"/>
+        <polygon points="21,33 25,31 24,36" fill="${accent}"/>
+        <polygon points="35,33 31,31 32,36" fill="${accent}"/>
+        <path d="M20 40 Q28 46 36 40" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M50 18 Q56 12 60 18 Q64 12 70 18 Q64 22 60 20 Q56 22 50 18 Z" fill="${secondary}" stroke="${accent}" stroke-width="1.2"/>
+      </svg>`;
+    } else if (motif === 'sakura') {
+      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+        <path d="M6 60 C16 36, 32 18, 66 10" stroke="#7f4f24" stroke-width="4.5" stroke-linecap="round"/>
+        <g transform="translate(26 28)">
+          <circle cx="0" cy="-9" r="6" fill="${primary}"/><circle cx="9" cy="-2" r="6" fill="${primary}"/>
+          <circle cx="5" cy="8" r="6" fill="${primary}"/><circle cx="-5" cy="8" r="6" fill="${primary}"/>
+          <circle cx="-9" cy="-2" r="6" fill="${primary}"/><circle cx="0" cy="0" r="3.5" fill="${accent}"/>
+        </g>
+        <g transform="translate(52 16) scale(0.75)">
+          <circle cx="0" cy="-9" r="6" fill="${secondary}"/><circle cx="9" cy="-2" r="6" fill="${secondary}"/>
+          <circle cx="5" cy="8" r="6" fill="${secondary}"/><circle cx="-5" cy="8" r="6" fill="${secondary}"/>
+          <circle cx="-9" cy="-2" r="6" fill="${secondary}"/><circle cx="0" cy="0" r="3.5" fill="#ffffff"/>
+        </g>
+      </svg>`;
+    } else if (motif === 'cyber') {
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
         <path d="M4 44 L4 12 L12 4 L44 4" stroke="${accent}" stroke-width="4" stroke-linecap="square"/>
         <path d="M12 36 L12 18 L18 12 L36 12" stroke="${primary}" stroke-width="2.5"/>

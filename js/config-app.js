@@ -411,7 +411,18 @@
 
   // Border settings
   document.getElementById('chk-border-on').addEventListener('change', (e) => {
-    bus.updateState((st) => { st.theme.border.enabled = e.target.checked; });
+    bus.updateState((st) => { st.theme.border.enabled = e.target.checked; }, { immediate: true });
+  });
+  document.getElementById('chk-border-ring').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.border.ringVisible = e.target.checked; }, { immediate: true });
+  });
+  document.getElementById('chk-border-particles').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.border.particles = e.target.checked; }, { immediate: true });
+  });
+  document.getElementById('inp-border-thickness').addEventListener('input', (e) => {
+    const val = Math.max(0, Math.min(24, parseInt(e.target.value, 10) || 0));
+    document.getElementById('lbl-border-thickness').textContent = val + 'px';
+    bus.updateState((st) => { st.theme.border.thickness = val; }, { immediate: true });
   });
   document.getElementById('sel-border-style').addEventListener('change', (e) => {
     bus.updateState((st) => { st.theme.border.style = e.target.value; });
@@ -537,6 +548,11 @@
       : ((th.background && th.background.namePos) || 'bottom');
 
     document.getElementById('chk-border-on').checked = !(th.border && th.border.enabled === false);
+    document.getElementById('chk-border-ring').checked = !(th.border && th.border.ringVisible === false);
+    document.getElementById('chk-border-particles').checked = !(th.border && th.border.particles === false);
+    const bThick = Number(th.border && th.border.thickness !== undefined ? th.border.thickness : 8);
+    document.getElementById('inp-border-thickness').value = bThick;
+    document.getElementById('lbl-border-thickness').textContent = bThick + 'px';
     document.getElementById('sel-border-style').value = (th.border && th.border.style) || 'kawaii-sparkle';
     document.getElementById('sel-border-motif').value = (th.border && th.border.motif) || 'auto';
     if (document.activeElement?.id !== 'inp-border-badge') document.getElementById('inp-border-badge').value = (th.border && th.border.badgeText) || '';

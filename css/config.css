@@ -461,11 +461,55 @@ input[type="password"], .prompt-area {
   letter-spacing: 0.5px;
   margin-right: 4px;
 }
+.preview-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  overflow: visible;
+  --inv-scale: 1;
+}
+.preview-zoom-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 40;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 18, 32, 0.88);
+  border: 1px solid rgba(255, 126, 179, 0.45);
+  color: #fde047;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  pointer-events: none;
+}
+.preview-screen-guide {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.preview-screen-guide span {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 9.5px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.55);
+  padding: 1px 5px;
+  border-radius: 4px;
+  transform: scale(var(--inv-scale, 1));
+  transform-origin: top left;
+}
 .editor-overlay {
   position: absolute;
   inset: 0;
   z-index: 30;
   pointer-events: auto;
+  overflow: visible;
   user-select: none;
   touch-action: none;
 }
@@ -485,7 +529,7 @@ input[type="password"], .prompt-area {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--inv-scale, 1));
   background: rgba(15, 18, 32, 0.88);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -505,16 +549,17 @@ input[type="password"], .prompt-area {
   background: #ffffff;
   border: 2px solid #ff477e;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.7);
+  transform: scale(var(--inv-scale, 1));
 }
 .editor-rect-box.mode-bg .rh { border-color: #0ea5e9; }
 .rh-nw { left: 2px; top: 2px; cursor: nwse-resize; }
-.rh-n  { left: 50%; top: 2px; transform: translateX(-50%); cursor: ns-resize; }
+.rh-n  { left: 50%; top: 2px; transform: translateX(-50%) scale(var(--inv-scale, 1)); cursor: ns-resize; }
 .rh-ne { right: 2px; top: 2px; cursor: nesw-resize; }
-.rh-e  { right: 2px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.rh-e  { right: 2px; top: 50%; transform: translateY(-50%) scale(var(--inv-scale, 1)); cursor: ew-resize; }
 .rh-se { right: 2px; bottom: 2px; cursor: nwse-resize; }
-.rh-s  { left: 50%; bottom: 2px; transform: translateX(-50%); cursor: ns-resize; }
+.rh-s  { left: 50%; bottom: 2px; transform: translateX(-50%) scale(var(--inv-scale, 1)); cursor: ns-resize; }
 .rh-sw { left: 2px; bottom: 2px; cursor: nesw-resize; }
-.rh-w  { left: 2px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.rh-w  { left: 2px; top: 50%; transform: translateY(-50%) scale(var(--inv-scale, 1)); cursor: ew-resize; }
 
 .editor-name-handle {
   position: absolute;

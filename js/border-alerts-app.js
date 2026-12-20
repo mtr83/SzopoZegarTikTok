@@ -27,14 +27,19 @@
     const b = theme.border || {};
     const c = theme.colors || {};
     const root = document.documentElement;
-    root.style.setProperty('--frame-thickness', (Number(b.thickness ?? 8)) + 'px');
+    const thickness = Math.max(0, Number(b.thickness ?? 8));
+    const ringHidden = b.ringVisible === false || thickness <= 0;
+    root.style.setProperty('--frame-thickness', thickness + 'px');
     root.style.setProperty('--frame-radius', (Number(b.radius ?? 26)) + 'px');
     root.style.setProperty('--frame-inset', (Number(b.inset ?? 12)) + 'px');
     root.style.setProperty('--frame-glow', (Number(b.glow ?? 20)) + 'px');
     root.style.setProperty('--alert-size', (Number(state.alerts && state.alerts.sizePx) || 175) + 'px');
 
     const style = b.style || 'neon-glow';
-    borderLayer.className = `style-${style}` + (b.animated ? ' frame-animated' : '') + (b.enabled !== false ? '' : ' frame-hidden');
+    borderLayer.className = `style-${style}`
+      + (b.animated ? ' frame-animated' : '')
+      + (b.enabled !== false ? '' : ' frame-hidden')
+      + (ringHidden ? ' ring-hidden' : '');
 
     // Apply free-scalable frame rect (1080x1920 logical reference -> viewport %)
     const rect = b.rect || { x: 0, y: 0, w: 1080, h: 1920 };
@@ -60,6 +65,7 @@
     }
 
     const motif = b.motif && b.motif !== 'auto' ? b.motif : ({
+      'christmas-festive': 'christmas', 'halloween-spooky': 'halloween', 'sakura-blossom': 'sakura',
       'cyber-hud': 'cyber', 'kawaii-sparkle': 'hearts', 'cozy-forest': 'leaves',
       'royal-gold': 'diamonds', 'ice-crystal': 'snowflakes', 'fire-ember': 'flames',
       'minimal-glass': 'none'
@@ -87,6 +93,9 @@
     const el = document.getElementById('frame-particles');
     if (!enabled) { el.innerHTML = ''; return; }
     const map = {
+      christmas: ['❄', '🎄', '★', '🔔', '✦'],
+      halloween: ['🎃', '🦇', '✦', '👻'],
+      sakura: ['🌸', '✿', '✦'],
       stars: ['✦', '✧', '★'], hearts: ['♥', '✦', '♡'], leaves: ['🍃', '✦', '🍂'],
       snowflakes: ['❄', '✧', '•'], diamonds: ['◆', '✦', '◇'], flames: ['✦', '🔥', '•'],
       cyber: ['▪', '✦', '▸'], none: ['✦']

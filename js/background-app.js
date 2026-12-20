@@ -17,7 +17,55 @@
 
   function buildPatternSvg(pattern, primary, secondary, accent) {
     let raw = '';
-    if (pattern === 'cyber-grid') {
+    if (pattern === 'christmas-scene') {
+      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">
+        <!-- Festive hanging garland & baubles at top -->
+        <path d="M0 44 Q100 96 200 54 T400 44 L400 0 L0 0 Z" fill="#1b8a4b" opacity="0.55"/>
+        <path d="M0 44 Q100 96 200 54 T400 44" fill="none" stroke="${accent}" stroke-width="3" stroke-dasharray="6 8"/>
+        <line x1="85" y1="68" x2="85" y2="112" stroke="${accent}" stroke-width="2"/>
+        <circle cx="85" cy="126" r="16" fill="${primary}" stroke="${accent}" stroke-width="2.5"/>
+        <line x1="200" y1="54" x2="200" y2="90" stroke="${accent}" stroke-width="2"/>
+        <circle cx="200" cy="102" r="13" fill="${accent}" stroke="#ffffff" stroke-width="2"/>
+        <line x1="315" y1="68" x2="315" y2="118" stroke="${accent}" stroke-width="2"/>
+        <circle cx="315" cy="132" r="16" fill="${primary}" stroke="${accent}" stroke-width="2.5"/>
+        <!-- Soft snowfall -->
+        <g fill="#ffffff" opacity="0.8">
+          <circle cx="48" cy="190" r="3.5"/><circle cx="150" cy="240" r="2.5"/><circle cx="280" cy="210" r="4"/>
+          <circle cx="355" cy="300" r="3"/><circle cx="90" cy="360" r="3.5"/><circle cx="220" cy="390" r="2.5"/>
+          <circle cx="330" cy="460" r="4"/><circle cx="65" cy="490" r="3"/><circle cx="175" cy="520" r="3"/>
+        </g>
+        <!-- Snowy pine tree silhouettes at bottom -->
+        <polygon points="0,700 55,540 110,700" fill="#134e2c" opacity="0.85"/>
+        <polygon points="70,700 135,575 200,700" fill="#1b6b3c" opacity="0.8"/>
+        <polygon points="220,700 285,565 350,700" fill="#1b6b3c" opacity="0.8"/>
+        <polygon points="295,700 355,530 415,700" fill="#134e2c" opacity="0.9"/>
+        <path d="M0 665 Q100 640 200 662 T400 658 L400 700 L0 700 Z" fill="#ffffff" opacity="0.22"/>
+      </svg>`;
+    } else if (pattern === 'halloween-night') {
+      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">
+        <circle cx="305" cy="120" r="56" fill="${accent}" opacity="0.35"/>
+        <circle cx="305" cy="120" r="44" fill="${accent}" opacity="0.55"/>
+        <path d="M90 165 Q105 148 118 164 Q130 148 146 165 Q130 174 118 168 Q105 174 90 165 Z" fill="#120821" opacity="0.85"/>
+        <path d="M235 205 Q246 194 256 204 Q266 194 277 205 Q266 211 256 207 Q246 211 235 205 Z" fill="#120821" opacity="0.8"/>
+        <path d="M0 610 Q120 555 240 605 T400 580 L400 700 L0 700 Z" fill="#160624" opacity="0.85"/>
+        <circle cx="80" cy="612" r="24" fill="${primary}" opacity="0.7"/>
+        <circle cx="330" cy="620" r="20" fill="${primary}" opacity="0.65"/>
+      </svg>`;
+    } else if (pattern === 'sakura-petals') {
+      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">
+        <path d="M0 95 Q110 120 210 75" stroke="#7f4f24" stroke-width="6" fill="none" opacity="0.6"/>
+        <path d="M400 170 Q310 190 230 155" stroke="#7f4f24" stroke-width="5" fill="none" opacity="0.55"/>
+        <g fill="${primary}" opacity="0.65">
+          <ellipse cx="95" cy="108" rx="14" ry="8" transform="rotate(-20 95 108)"/>
+          <ellipse cx="155" cy="96" rx="16" ry="9" transform="rotate(15 155 96)"/>
+          <ellipse cx="290" cy="175" rx="15" ry="8" transform="rotate(-30 290 175)"/>
+          <ellipse cx="75" cy="280" rx="10" ry="6" transform="rotate(35 75 280)"/>
+          <ellipse cx="320" cy="360" rx="11" ry="6" transform="rotate(-25 320 360)"/>
+          <ellipse cx="140" cy="480" rx="10" ry="6" transform="rotate(20 140 480)"/>
+          <ellipse cx="270" cy="570" rx="12" ry="7" transform="rotate(-15 270 570)"/>
+        </g>
+      </svg>`;
+    } else if (pattern === 'cyber-grid') {
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="none">
         <defs><pattern id="cg" width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M 40 0 L 0 0 0 40" fill="none" stroke="${primary}" stroke-width="1" opacity="0.55"/>
@@ -82,7 +130,10 @@
     document.body.classList.toggle('mode-dynamic', mode === 'dynamic');
 
     const c = theme.colors || {};
-    patternWrap.innerHTML = buildPatternSvg(bg.pattern || 'soft-orbs', c.primary, c.secondary, c.accent);
+    const pat = bg.pattern || 'soft-orbs';
+    patternWrap.innerHTML = buildPatternSvg(pat, c.primary, c.secondary, c.accent);
+    const isScenic = pat === 'christmas-scene' || pat === 'halloween-night' || pat === 'sakura-petals';
+    patternWrap.style.opacity = isScenic ? '0.68' : '0.28';
 
     // Apply free-scalable background rect (1080x1920 logical reference -> viewport %)
     if (bgSurface) {

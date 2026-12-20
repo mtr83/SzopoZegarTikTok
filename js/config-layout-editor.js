@@ -12,6 +12,9 @@
   const bus = window.SzopoState.createBus('config-layout-editor');
 
   const phoneFrame = document.getElementById('phone-frame');
+  const previewWorld = document.getElementById('preview-world');
+  const zoomPill = document.getElementById('preview-zoom-pill');
+  const screenGuide = document.getElementById('preview-screen-guide');
   const overlay = document.getElementById('preview-editor-overlay');
   const rectBox = document.getElementById('editor-rect-box');
   const dimPill = document.getElementById('editor-dim-pill');
@@ -39,6 +42,56 @@
 
   let activeTool = 'off'; // 'off' | 'border' | 'bg' | 'name'
   let dragOp = null;
+  let currentViewScale = 1;
+
+  function applyViewportAutoFit(state) {
+    if (!previewWorld || !phoneFrame) return;
+    const bRect = getRectFor(state, 'border');
+    const bgRect = getRectFor(state, 'bg');
+
+    // Compute union of 1080x1920 logical screen + frame rect + background rect
+    let minX = Math.min(0, bRect.x, bgRect.x);
+    let minY = Math.min(0, bRect.y, bgRect.y);
+    let maxX = Math.max(REF_W, bRect.x + bRect.w, bgRect.x + bgRect.w);
+    let maxY = Math.max(REF_H, bRect.y + bRect.h, bgRect.y + bgRect.h);
+
+    const overflows = minX < 0 || minY < 0 || maxX > REF_W || maxY > REF_H;
+    if (overflows) {
+      const pad = 70;
+      minX -= pad;
+      minY -= pad;
+      maxX += pad;
+      maxY += pad;
+    }
+
+    const unionW = Math.max(REF_W, maxX - minX);
+    const unionH = Math.max(REF_H, maxY - minY);
+    const scale = Math.max(0.22, Math.min(1, REF_W / unionW, REF_H / unionH));
+    currentViewScale = scale;
+
+    const frameW = phoneFrame.clientWidth || 280;
+    const frameH = phoneFrame.clientHeight || 498;
+    const pxPerLogicalX = (frameW / REF_W) * scale;
+    const pxPerLogicalY = (frameH / REF_H) * scale;
+
+    // Center the union bounding box cleanly inside #phone-frame
+    const contentWpx = (maxX - minX) * pxPerLogicalX;
+    const contentHpx = (maxY - minY) * pxPerLogicalY;
+    const tx = (frameW - contentWpx) / 2 - minX * pxPerLogicalX;
+    const ty = (frameH - contentHpx) / 2 - minY * pxPerLogicalY;
+
+    previewWorld.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${scale.toFixed(4)})`;
+    previewWorld.style.setProperty('--inv-scale', (1 / scale).toFixed(3));
+
+    const zoomedOut = scale < 0.995;
+    if (zoomPill) {
+      zoomPill.style.display = zoomedOut ? 'block' : 'none';
+      zoomPill.textContent = `Skala podglądu: ${Math.round(scale * 100)}%`;
+    }
+    if (screenGuide) {
+      screenGuide.style.display = zoomedOut ? 'block' : 'none';
+    }
+  }
 
   function clampRect(r) {
     const w = Math.max(MIN_SIZE, Math.min(3840, Math.round(Number(r.w) || REF_W)));
@@ -127,6 +180,7 @@
     }
 
     // Render interactive overlay handles on phone-frame
+    applyViewportAutoFit(state);
     if (activeTool === 'border' || activeTool === 'bg') {
       const r = activeTool === 'border' ? bRect : bgRect;
       rectBox.style.display = 'block';
@@ -183,7 +237,7 @@
     if (activeTool !== 'border' && activeTool !== 'bg') return;
     e.preventDefault();
     const dir = e.target && e.target.dataset && e.target.dataset.dir ? e.target.dataset.dir : 'move';
-    const frameBounds = phoneFrame.getBoundingClientRect();
+    const worldBounds = previewWorld.getBoundingClientRect();
     const startRect = getRectFor(bus.getState(), activeTool);
     dragOp = {
       type: 'rect',
@@ -192,8 +246,8 @@
       startX: e.clientX,
       startY: e.clientY,
       startRect,
-      frameW: Math.max(1, frameBounds.width),
-      frameH: Math.max(1, frameBounds.height)
+      frameW: Math.max(1, worldBounds.width),
+      frameH: Math.max(1, worldBounds.height)
     };
     rectBox.setPointerCapture(e.pointerId);
   });
@@ -201,13 +255,13 @@
   nameHandle.addEventListener('pointerdown', (e) => {
     if (activeTool !== 'name') return;
     e.preventDefault();
-    const frameBounds = phoneFrame.getBoundingClientRect();
+    const worldBounds = previewWorld.getBoundingClientRect();
     dragOp = {
       type: 'name',
-      frameLeft: frameBounds.left,
-      frameTop: frameBounds.top,
-      frameW: Math.max(1, frameBounds.width),
-      frameH: Math.max(1, frameBounds.height)
+      frameLeft: worldBounds.left,
+      frameTop: worldBounds.top,
+      frameW: Math.max(1, worldBounds.width),
+      frameH: Math.max(1, worldBounds.height)
     };
     nameHandle.setPointerCapture(e.pointerId);
   });

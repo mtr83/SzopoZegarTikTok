@@ -26,6 +26,26 @@ body.border-alerts-page {
   display: none;
 }
 
+#border-layer.ring-hidden #frame-ring,
+#border-layer.ring-hidden #frame-inner-line {
+  display: none;
+}
+
+#border-layer.style-christmas-festive #frame-ring {
+  background: repeating-linear-gradient(135deg, #e63946 0 18px, #ffd166 18px 24px, #1b8a4b 24px 42px, #ffffff 42px 48px);
+  background-size: 200% 200%;
+}
+
+#border-layer.style-halloween-spooky #frame-ring {
+  background: linear-gradient(135deg, #fb8500, #7b2cbf, #ffe066, #fb8500);
+  background-size: 300% 300%;
+}
+
+#border-layer.style-sakura-blossom #frame-ring {
+  background: linear-gradient(135deg, #ffb3c6, #fb6f92, #fff0f3, #ffb3c6);
+  background-size: 300% 300%;
+}
+
 #frame-ring {
   position: absolute;
   inset: var(--frame-inset);
