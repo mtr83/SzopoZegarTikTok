@@ -1,0 +1,181 @@
+/* Middle Layer: Compact Transparent SzopoZegar Widget (placement & scaling handled in TikTok Live Studio) */
+body.szopozegar-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent !important;
+  pointer-events: none;
+}
+
+#widget-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 456px;
+  background: transparent;
+}
+
+#stage {
+  position: relative;
+  width: 456px;
+  height: 264px;
+  background: transparent;
+}
+
+.art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+
+#raccoon-wrap {
+  position: absolute;
+  left: 16px;
+  bottom: 6px;
+  width: 210px;
+  height: 244px;
+  z-index: 3;
+  transform-origin: bottom center;
+  animation: raccoonChew 1.1s ease-in-out infinite;
+}
+
+@keyframes raccoonChew {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(3px) rotate(-1.3deg); }
+}
+
+.excited-bounce {
+  animation: excitedJump 0.42s ease-in-out 3 !important;
+}
+
+@keyframes excitedJump {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-14px) scale(1.05); }
+}
+
+#paw-wrap {
+  position: absolute;
+  left: 118px;
+  top: 139px;
+  width: 92px;
+  height: 50px;
+  z-index: 4;
+  transform-origin: 4px 28px;
+  animation: pawReach 3.0s ease-in-out infinite;
+}
+
+#paw-img {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
+}
+
+@keyframes pawReach {
+  0%, 100% { transform: rotate(2deg) scaleX(0.96); }
+  45%      { transform: rotate(-10deg) scaleX(1.18); }
+  60%      { transform: rotate(-6deg) scaleX(1.13) scaleY(0.96); }
+  85%      { transform: rotate(4deg) scaleX(0.95); }
+}
+
+.paw-fast {
+  animation: pawReach 0.72s ease-in-out 3 !important;
+}
+
+#cake-shadow {
+  position: absolute;
+  left: 224px;
+  bottom: 10px;
+  width: 216px;
+  height: 189px;
+  z-index: 2;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+
+#cake-plate-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+  z-index: 1;
+}
+
+#cake-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+#cake-img {
+  filter: none;
+}
+
+.paused-state #raccoon-wrap,
+.paused-state #paw-wrap {
+  animation-play-state: paused;
+}
+
+#timer-box {
+  background: linear-gradient(180deg, var(--theme-primary) 0%, var(--theme-secondary) 100%);
+  border: 4px solid #ffffff;
+  border-radius: 28px;
+  padding: 8px 36px 9px;
+  min-width: 270px;
+  box-shadow: 0 6px 0 var(--theme-stroke), 0 10px 22px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 10;
+}
+
+#status-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--theme-accent);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  text-align: center;
+}
+
+#timer {
+  font-size: 52px;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 0 var(--theme-stroke);
+  line-height: 1.06;
+  text-align: center;
+}
+
+#timer.end-text-mode {
+  font-size: 30px;
+  padding: 6px 0;
+}
+
+#subtitle-label {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+  -webkit-text-stroke: 3.5px var(--theme-stroke);
+  paint-order: stroke fill;
+  display: none;
+}
+
+#coin-bank-pill {
+  display: none;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theme-accent);
+  background: rgba(24, 16, 36, 0.78);
+  border: 1.5px solid var(--theme-accent);
+  border-radius: 999px;
+  padding: 2px 12px;
+}

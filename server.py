@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+V2_CONFIG_PATH = os.path.join(BASE_DIR, "config-v2.json")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("-")]
 AUTO_OPEN = "--open" in sys.argv[1:]
 PORT = int(ARGS[0]) if ARGS else 8765
@@ -36,6 +37,21 @@ LIVE_STATE = {
 }
 RECENT_EVENT_KEYS = {}
 LAST_OVERLAY_SEEN_MS = 0
+
+V2_STATE = {
+    "serverVersion": 0,
+    "v2State": None,
+    "events": [],
+    "lastEvent": None,
+    "telemetry": {},
+}
+if os.path.isfile(V2_CONFIG_PATH):
+    try:
+        with open(V2_CONFIG_PATH, "r", encoding="utf-8") as _f:
+            V2_STATE["v2State"] = json.load(_f)
+            V2_STATE["serverVersion"] = 1
+    except Exception:
+        pass
 
 
 def get_effective_state():
@@ -91,6 +107,17 @@ class TimerRequestHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
 
+        if parsed.path == "/api/v2/state":
+            with STATE_LOCK:
+                self._send_json(200, {
+                    "serverVersion": V2_STATE["serverVersion"],
+                    "v2State": V2_STATE["v2State"],
+                    "events": list(V2_STATE["events"]),
+                    "lastEvent": V2_STATE["lastEvent"],
+                    "telemetry": dict(V2_STATE["telemetry"]),
+                })
+            return
+
         if parsed.path == "/api/state":
             if "role=overlay" in (parsed.query or ""):
                 global LAST_OVERLAY_SEEN_MS
@@ -115,12 +142,62 @@ class TimerRequestHandler(SimpleHTTPRequestHandler):
                 self._send_json(404, {"exists": False})
             return
 
-        if parsed.path in ("/", "/overlay", "/overlay.html"):
+        if parsed.path == "/":
+            self.path = "/config.html"
+        elif parsed.path in ("/overlay", "/overlay.html"):
             self.path = "/raccoon-cake-timer.html"
         return super().do_GET()
 
     def do_POST(self):
         parsed = urlparse(self.path)
+
+        if parsed.path == "/api/v2/telemetry":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if 0 < length <= 256 * 1024:
+                    msg = json.loads(self.rfile.read(length).decode("utf-8"))
+                    if isinstance(msg, dict) and msg.get("type"):
+                        with STATE_LOCK:
+                            V2_STATE["telemetry"][str(msg["type"])] = msg
+                self._send_json(200, {"ok": True})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/v2/state":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 50 * 1024 * 1024:
+                    self.send_error(413, "Payload size out of bounds")
+                    return
+                patch = json.loads(self.rfile.read(length).decode("utf-8"))
+                now_ms = int(time.time() * 1000)
+                with STATE_LOCK:
+                    if isinstance(patch.get("v2State"), dict):
+                        V2_STATE["v2State"] = patch["v2State"]
+                        V2_STATE["serverVersion"] += 1
+                        tmp = V2_CONFIG_PATH + ".tmp"
+                        with open(tmp, "wb") as f:
+                            f.write(json.dumps(patch["v2State"], ensure_ascii=False, indent=2).encode("utf-8"))
+                        os.replace(tmp, V2_CONFIG_PATH)
+                    ev = patch.get("event")
+                    if isinstance(ev, dict):
+                        ev_out = dict(ev)
+                        ev_out["id"] = (V2_STATE["lastEvent"]["id"] + 1) if V2_STATE["lastEvent"] else 1
+                        ev_out["ts"] = now_ms
+                        V2_STATE["lastEvent"] = ev_out
+                        V2_STATE["events"].append(ev_out)
+                        if len(V2_STATE["events"]) > 30:
+                            V2_STATE["events"] = V2_STATE["events"][-30:]
+                    resp = {
+                        "ok": True,
+                        "serverVersion": V2_STATE["serverVersion"],
+                        "lastEvent": V2_STATE["lastEvent"],
+                    }
+                self._send_json(200, resp)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
 
         if parsed.path == "/api/state":
             try:
@@ -232,8 +309,8 @@ class TimerRequestHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), TimerRequestHandler)
-    app_url = f"http://localhost:{PORT}/raccoon-cake-timer.html"
-    obs_url = f"http://localhost:{PORT}/overlay.html"
+    app_url = f"http://localhost:{PORT}/config.html"
+    obs_url = f"http://localhost:{PORT}/layer-border-alerts.html"
     print("========================================================")
     print("              SZOPOZEGAR - URUCHOMIONY!                 ")
     print("========================================================")

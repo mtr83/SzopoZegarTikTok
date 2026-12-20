@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SzopoZegar — Warstwa Środkowa (Zegar + Radio)</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/szopozegar.css">
+</head>
+<body class="transparent-layer szopozegar-page">
+  <div id="widget-root">
+    <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+      <defs>
+        <clipPath id="cake-bite-clip" clipPathUnits="objectBoundingBox">
+          <path id="cake-bite-path" d="M 0 0 L 1 0 L 1 1 L 0 1 Z"></path>
+        </clipPath>
+      </defs>
+    </svg>
+
+    <div id="stage">
+      <div id="raccoon-wrap">
+        <img id="raccoon-img" class="art-img" src="raccoon.png" alt="Szop">
+        <div id="paw-wrap">
+          <img id="paw-img" class="art-img" src="paw.png" alt="Łapka">
+        </div>
+      </div>
+
+      <div id="cake-shadow">
+        <img id="cake-plate-img" class="art-img" src="cake-plate.png" alt="Talerzyk">
+        <div id="cake-wrap">
+          <img id="cake-img" class="art-img" src="cake-body.png" alt="Ciasto">
+        </div>
+      </div>
+    </div>
+
+    <div id="timer-box">
+      <div id="status-label">Pozostały czas ciasta</div>
+      <div id="timer">10:00</div>
+    </div>
+
+    <div id="subtitle-label"></div>
+    <div id="coin-bank-pill"></div>
+  </div>
+
+  <!-- Automatic Radio Player managed exclusively by this layer -->
+  <audio id="radio-audio" preload="none"></audio>
+
+  <script src="js/sanitize.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/szopozegar-app.js"></script>
+</body>
+</html>

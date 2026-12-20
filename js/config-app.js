@@ -1,0 +1,556 @@
+/**
+ * Control Panel & Live 3-Layer Preview Hub Controller (config.html).
+ * All configuration lives exclusively here; broadcasts state to all 3 live layers.
+ */
+(function () {
+  'use strict';
+
+  const bus = window.SzopoState.createBus('config');
+  const { escapeHtml } = window.SzopoSanitize;
+  const { CURATED_STATIONS, normalizePolish, computeTierForCoins, findMatchingPresent } = window.SzopoPresets;
+
+  let ws = null;
+  let wsTimer = null;
+  let variationStep = 0;
+  let latestBgSeed = null;
+
+  // ==================== LAYER URLS & PREVIEW SWITCHER ====================
+  function populateLayerUrls() {
+    const base = window.location.protocol !== 'file:'
+      ? window.location.origin + '/'
+      : window.location.href.replace(/[^/]*$/, '');
+    document.getElementById('url-layer-border').value = base + 'layer-border-alerts.html';
+    document.getElementById('url-layer-szopo').value = base + 'layer-szopozegar.html';
+    document.getElementById('url-layer-bg').value = base + 'layer-background.html';
+  }
+
+  document.querySelectorAll('.copy-url-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const inp = document.getElementById(btn.dataset.target);
+      try { await navigator.clipboard.writeText(inp.value); }
+      catch (_) { inp.select(); document.execCommand('copy'); }
+      const old = btn.textContent;
+      btn.textContent = '✓ OK!';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  });
+
+  document.querySelectorAll('[data-preview]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-preview]').forEach((b) => b.classList.remove('btn-primary'));
+      btn.classList.add('btn-primary');
+      const mode = btn.dataset.preview;
+      document.getElementById('prev-border').classList.toggle('hidden-layer', mode !== 'all' && mode !== 'border');
+      document.getElementById('prev-szopo').classList.toggle('hidden-layer', mode !== 'all' && mode !== 'szopo');
+      document.getElementById('prev-bg').classList.toggle('hidden-layer', mode !== 'all' && mode !== 'bg');
+    });
+  });
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ==================== TIMER & COINS CONTROLS ====================
+  function materializeTimer(st) {
+    const eff = bus.computeEffectiveSeconds(st.timer);
+    st.timer.currentSeconds = eff;
+    st.timer.updatedAtMs = Date.now();
+  }
+
+  document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+    bus.updateState((st) => {
+      materializeTimer(st);
+      st.timer.running = !st.timer.running;
+    }, { immediate: true });
+  });
+
+  document.getElementById('btn-timer-reset').addEventListener('click', () => {
+    bus.updateState((st) => {
+      st.timer.maxSeconds = st.timer.initialSeconds;
+      st.timer.currentSeconds = st.timer.initialSeconds;
+      st.timer.updatedAtMs = Date.now();
+    }, { immediate: true });
+  });
+
+  document.querySelectorAll('[data-delta]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const delta = parseInt(btn.dataset.delta, 10) || 0;
+      bus.updateState((st) => {
+        materializeTimer(st);
+        st.timer.currentSeconds = Math.max(0, st.timer.currentSeconds + delta);
+        if (st.timer.currentSeconds > st.timer.maxSeconds) st.timer.maxSeconds = st.timer.currentSeconds;
+      }, { immediate: true });
+    });
+  });
+
+  document.getElementById('btn-apply-init').addEventListener('click', () => {
+    const mins = Math.max(1, parseInt(document.getElementById('inp-init-min').value, 10) || 10);
+    const secs = mins * 60;
+    bus.updateState((st) => {
+      st.timer.initialSeconds = secs;
+      st.timer.maxSeconds = secs;
+      st.timer.currentSeconds = secs;
+      st.timer.updatedAtMs = Date.now();
+    }, { immediate: true });
+  });
+
+  document.getElementById('inp-status-label').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.timer.statusLabel = e.target.value; });
+  });
+  document.getElementById('inp-end-text').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.timer.endText = e.target.value; });
+  });
+  document.getElementById('inp-subtitle').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.timer.subtitle = e.target.value; });
+  });
+
+  document.getElementById('inp-sec-step').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.coins.secondsPerStep = Math.max(1, parseInt(e.target.value, 10) || 1); });
+  });
+  document.getElementById('inp-coin-step').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.coins.coinsPerStep = Math.max(1, parseInt(e.target.value, 10) || 1); });
+  });
+  document.getElementById('sel-coin-mode').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.coins.mode = e.target.value; });
+  });
+
+  // ==================== GIFT PROCESSING & MANUAL TIER 1/2/3/COMBO TESTS ====================
+  function processGift(giftName, sender, coins, count, explicitTier) {
+    const st = bus.getState();
+    const present = findMatchingPresent(st.alerts.presents, giftName);
+    const unitCoins = Math.max(1, Number(coins) || (present ? present.coins : 1));
+    const qty = Math.max(1, Number(count) || 1);
+    const totalCoins = unitCoins * qty;
+
+    let added = 0;
+    bus.updateState((s) => {
+      materializeTimer(s);
+      const secPer = Math.max(1, Number(s.coins.secondsPerStep) || 15);
+      const coinPer = Math.max(1, Number(s.coins.coinsPerStep) || 1);
+      if (s.coins.mode === 'bank') {
+        const combined = (Number(s.coins.bankedCoins) || 0) + totalCoins;
+        added = Math.floor(combined / coinPer) * secPer;
+        s.coins.bankedCoins = combined % coinPer;
+      } else {
+        added = Math.max(1, Math.round((totalCoins / coinPer) * secPer));
+      }
+      if (added > 0) {
+        s.timer.currentSeconds += added;
+        if (s.timer.allowExceedMax && s.timer.currentSeconds > s.timer.maxSeconds) {
+          s.timer.maxSeconds = s.timer.currentSeconds;
+        }
+      }
+    }, { immediate: true });
+
+    bus.sendGiftEvent({
+      giftName,
+      sender,
+      coins: totalCoins,
+      count: qty,
+      addedSeconds: added,
+      tier: computeTierForCoins(totalCoins, explicitTier || (present && present.tier)),
+      image: present ? present.image : ''
+    });
+  }
+
+  document.getElementById('btn-test-t1').addEventListener('click', () => processGift('Róża', 'Widz1', 1, 1, 1));
+  document.getElementById('btn-test-t2').addEventListener('click', () => processGift('Pączek', 'SuperFan', 30, 1, 2));
+  document.getElementById('btn-test-t3').addEventListener('click', () => processGift('Galaktyka', 'VIP_Boss', 1000, 1, 3));
+  document.getElementById('btn-test-combo').addEventListener('click', () => {
+    // Fires 2 rapid bursts to demonstrate live combo aggregation (Róża × 10)
+    processGift('Róża', 'ComboFan', 1, 5, 1);
+    setTimeout(() => processGift('Róża', 'ComboFan', 1, 5, 1), 350);
+  });
+  document.getElementById('btn-clear-queue').addEventListener('click', () => {
+    bus.sendStatusReport('clear_queue', {});
+  });
+
+  document.getElementById('inp-alert-tpl').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.alerts.template = e.target.value; });
+  });
+  document.getElementById('inp-alert-dur').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value) || 3.5;
+    document.getElementById('lbl-alert-dur').textContent = v.toFixed(1) + 's';
+    bus.updateState((st) => { st.alerts.durationSec = v; });
+  });
+  document.getElementById('inp-alert-size').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 175;
+    document.getElementById('lbl-alert-size').textContent = v + 'px';
+    bus.updateState((st) => { st.alerts.sizePx = v; });
+  });
+
+  function renderPresentsCompact(state) {
+    const el = document.getElementById('presents-compact-list');
+    el.innerHTML = '';
+    (state.alerts.presents || []).forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'present-mini';
+      row.innerHTML = `
+        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12.5px;font-weight:700;">${escapeHtml(p.name)}</div>
+          <div style="font-size:11px;color:#9ca3af;">${p.coins} mon. · Poziom ${p.tier || 1}</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-success">Testuj</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        processGift(p.isDefault ? 'Prezent' : p.name, 'Tester', p.coins || 1, 1, p.tier || 1);
+      });
+      el.appendChild(row);
+    });
+  }
+
+  // ==================== RADIO CONTROLS & AUDIO STATUS FROM layer-szopozegar.html ====================
+  function updateAudioStatusBadge(status, stationName) {
+    const map = {
+      playing: { cls: 'ok', text: '▶ Gra na żywo' },
+      blocked: { cls: 'warn', text: '🔒 Zablokowane (autoplay)' },
+      paused:  { cls: '', text: '⏸ Wstrzymane' },
+      loading: { cls: 'warn', text: '⏳ Łączenie...' },
+      error:   { cls: 'err', text: '⚠ Błąd strumienia' },
+      stopped: { cls: '', text: '⏹ Wyłączone' }
+    };
+    const info = map[status] || map.stopped;
+    const topBadge = document.getElementById('badge-audio');
+    const detBadge = document.getElementById('badge-audio-detail');
+    topBadge.className = 'badge ' + info.cls;
+    topBadge.textContent = 'Radio: ' + info.text;
+    detBadge.className = 'badge ' + info.cls;
+    detBadge.textContent = info.text;
+    document.getElementById('radio-blocked-hint').style.display = status === 'blocked' ? 'block' : 'none';
+    if (stationName) document.getElementById('lbl-radio-station').textContent = stationName;
+  }
+
+  document.getElementById('btn-radio-toggle').addEventListener('click', () => {
+    bus.updateState((st) => {
+      if (!st.radio.currentStation) st.radio.currentStation = CURATED_STATIONS[0];
+      st.radio.playing = !st.radio.playing;
+      st.radio.rev = Date.now();
+    }, { immediate: true });
+  });
+
+  document.getElementById('btn-radio-mute').addEventListener('click', () => {
+    bus.updateState((st) => {
+      st.radio.muted = !st.radio.muted;
+      st.radio.rev = Date.now();
+    }, { immediate: true });
+  });
+
+  document.getElementById('inp-radio-vol').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    document.getElementById('lbl-radio-vol').textContent = v + '%';
+    bus.updateState((st) => {
+      st.radio.volume = v;
+      if (v > 0) st.radio.muted = false;
+    });
+  });
+
+  document.getElementById('chk-radio-rf').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.radio.royaltyFreeOnly = e.target.checked; });
+  });
+
+  document.getElementById('btn-radio-ai').addEventListener('click', () => {
+    const prompt = document.getElementById('inp-radio-prompt').value.trim();
+    const norm = normalizePolish(prompt);
+    const rfOnly = bus.getState().radio.royaltyFreeOnly !== false;
+    const pool = CURATED_STATIONS.filter((s) => !rfOnly || s.royaltyFree);
+    const scored = pool.map((s) => {
+      let sc = 10;
+      const hay = normalizePolish(s.name + ' ' + s.tags.join(' ') + ' ' + s.descPl);
+      norm.split(/\s+/).filter((w) => w.length >= 3).forEach((w) => { if (hay.includes(w)) sc += 20; });
+      return Object.assign({}, s, { sc });
+    }).sort((a, b) => b.sc - a.sc).slice(0, 4);
+
+    const listEl = document.getElementById('radio-stations-list');
+    listEl.innerHTML = '';
+    scored.forEach((s) => {
+      const row = document.createElement('div');
+      row.className = 'present-mini';
+      row.innerHTML = `
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.name)}</div>
+          <div style="font-size:10.5px;color:#86efac;">${escapeHtml(s.licenseLabel)} · ${s.bitrate} kbps</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary">&#9654;</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        bus.updateState((st) => {
+          st.radio.currentStation = s;
+          st.radio.playing = true;
+          st.radio.rev = Date.now();
+        }, { immediate: true });
+      });
+      listEl.appendChild(row);
+    });
+
+    if (scored[0]) {
+      bus.updateState((st) => {
+        st.radio.lastPrompt = prompt;
+        st.radio.currentStation = scored[0];
+        st.radio.playing = true;
+        st.radio.rev = Date.now();
+      }, { immediate: true });
+    }
+  });
+
+  // ==================== PAIRED AI THEME GENERATOR + CROSS-SYNC + BACKGROUND SETTINGS ====================
+  function showThemeSummary(label, theme) {
+    const box = document.getElementById('theme-summary');
+    const c = theme.colors || {};
+    box.style.display = 'block';
+    box.innerHTML = `
+      <strong>${escapeHtml(label)}:</strong> ${escapeHtml(theme.name || 'Własny')}<br>
+      <span class="swatch" style="background:${c.primary}"></span>
+      <span class="swatch" style="background:${c.secondary}"></span>
+      <span class="swatch" style="background:${c.accent}"></span>
+      <span class="swatch" style="background:${c.bgDark}"></span>
+      Ramka: <strong>${escapeHtml(theme.border.style)}</strong> · Tło: <strong>${escapeHtml(theme.background.pattern)} (${theme.background.mode})</strong>
+    `;
+  }
+
+  function runFullThemeGen(prompt, isVar) {
+    if (isVar) variationStep++; else variationStep = 0;
+    const curMode = bus.getState().theme.background.mode || 'static';
+    const nextTheme = window.SzopoThemes.generateFullThemeFromPrompt(prompt, curMode, variationStep);
+    bus.updateState((st) => {
+      // Preserve custom border badge text & streamer name position
+      nextTheme.border.badgeText = st.theme.border.badgeText || '';
+      nextTheme.background.namePos = st.theme.background.namePos || 'bottom';
+      st.theme = nextTheme;
+    }, { immediate: true });
+    showThemeSummary('Wygenerowano pełny motyw AI', nextTheme);
+  }
+
+  document.getElementById('btn-gen-theme').addEventListener('click', () => {
+    runFullThemeGen(document.getElementById('inp-theme-prompt').value, false);
+  });
+  document.getElementById('btn-gen-var').addEventListener('click', () => {
+    runFullThemeGen(document.getElementById('inp-theme-prompt').value, true);
+  });
+  document.querySelectorAll('.theme-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.getElementById('inp-theme-prompt').value = chip.dataset.prompt;
+      runFullThemeGen(chip.dataset.prompt, false);
+    });
+  });
+
+  // Cross-sync #1: Generate Matching Border from current background theme seed
+  document.getElementById('btn-match-border').addEventListener('click', () => {
+    let updated = null;
+    bus.updateState((st) => {
+      const seed = latestBgSeed || st.bgExportedSeed || st.theme;
+      st.theme = window.SzopoThemes.generateMatchingBorderFromBackground(st.theme, seed);
+      updated = st.theme;
+    }, { immediate: true });
+    if (updated) showThemeSummary('Dopasowano obwódkę do tła', updated);
+  });
+
+  // Cross-sync #2: Generate Matching Background from current border theme
+  document.getElementById('btn-match-bg').addEventListener('click', () => {
+    let updated = null;
+    bus.updateState((st) => {
+      st.theme = window.SzopoThemes.generateMatchingBackgroundFromBorder(st.theme);
+      updated = st.theme;
+    }, { immediate: true });
+    if (updated) showThemeSummary('Dopasowano tło do obwódki', updated);
+  });
+
+  // Colors & Typography
+  ['inp-c1', 'inp-c2', 'inp-c3', 'inp-bg-dark'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', () => {
+      bus.updateState((st) => {
+        st.theme.colors.primary = document.getElementById('inp-c1').value;
+        st.theme.colors.secondary = document.getElementById('inp-c2').value;
+        st.theme.colors.accent = document.getElementById('inp-c3').value;
+        st.theme.colors.bgDark = document.getElementById('inp-bg-dark').value;
+        st.theme.colors.stroke = window.SzopoThemes.darkenHex(st.theme.colors.secondary, 0.36);
+      });
+    });
+  });
+  document.getElementById('sel-typo').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.typography = e.target.value; });
+  });
+
+  // Background Static / Dynamic Mode + Streamer Name
+  document.getElementById('btn-bg-static').addEventListener('click', () => {
+    bus.updateState((st) => { st.theme.background.mode = 'static'; }, { immediate: true });
+  });
+  document.getElementById('btn-bg-dynamic').addEventListener('click', () => {
+    bus.updateState((st) => { st.theme.background.mode = 'dynamic'; }, { immediate: true });
+  });
+  document.getElementById('sel-bg-pattern').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.background.pattern = e.target.value; });
+  });
+  document.getElementById('sel-name-style').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.background.nameStyle = e.target.value; });
+  });
+  document.getElementById('inp-streamer-name').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.streamerName = e.target.value; });
+  });
+  document.getElementById('sel-name-pos').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.background.namePos = e.target.value; });
+  });
+
+  // Border settings
+  document.getElementById('chk-border-on').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.border.enabled = e.target.checked; });
+  });
+  document.getElementById('sel-border-style').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.border.style = e.target.value; });
+  });
+  document.getElementById('sel-border-motif').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.theme.border.motif = e.target.value; });
+  });
+  document.getElementById('inp-border-badge').addEventListener('input', (e) => {
+    bus.updateState((st) => { st.theme.border.badgeText = e.target.value; });
+  });
+
+  // ==================== TIKFINITY WEBSOCKET & BACKUP ====================
+  function connectTikFinity() {
+    clearTimeout(wsTimer);
+    if (ws) { try { ws.onclose = null; ws.close(); } catch (_) {} ws = null; }
+    const url = (bus.getState().tikfinity.wsUrl || '').trim();
+    const badge = document.getElementById('badge-ws');
+    if (!url) { badge.className = 'badge'; badge.textContent = 'TikFinity: Wyłączono'; return; }
+    badge.className = 'badge warn';
+    badge.textContent = 'TikFinity: Łączenie...';
+    try {
+      ws = new WebSocket(url);
+      ws.onopen = () => { badge.className = 'badge ok'; badge.textContent = 'TikFinity: Połączono'; };
+      ws.onmessage = (e) => {
+        try {
+          const pkt = JSON.parse(e.data);
+          if (pkt.event === 'gift' && pkt.data) {
+            const d = pkt.data;
+            const waitEnd = bus.getState().tikfinity.waitRepeatEnd !== false;
+            if (!waitEnd || d.giftType !== 1 || d.repeatEnd) {
+              processGift(d.giftName || 'Prezent', d.nickname || 'Widz', Number(d.diamondCount || d.coins || 0), Number(d.repeatCount || 1));
+            }
+          }
+        } catch (_) {}
+      };
+      ws.onerror = () => { badge.className = 'badge'; badge.textContent = 'TikFinity: Offline'; };
+      ws.onclose = () => { badge.className = 'badge'; badge.textContent = 'TikFinity: Offline'; wsTimer = setTimeout(connectTikFinity, 5000); };
+    } catch (_) {
+      badge.className = 'badge err'; badge.textContent = 'TikFinity: Błąd URL';
+    }
+  }
+
+  document.getElementById('btn-ws-reconn').addEventListener('click', () => {
+    bus.updateState((st) => { st.tikfinity.wsUrl = document.getElementById('inp-ws-url').value.trim(); });
+    connectTikFinity();
+  });
+  document.getElementById('chk-ws-streak').addEventListener('change', (e) => {
+    bus.updateState((st) => { st.tikfinity.waitRepeatEnd = e.target.checked; });
+  });
+
+  document.getElementById('btn-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(bus.getState(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'szopozegar-2.0-state.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  document.getElementById('btn-import').addEventListener('click', () => document.getElementById('inp-import').click());
+  document.getElementById('inp-import').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        const merged = window.SzopoState.deepMergeState(parsed);
+        bus.updateState((st) => Object.assign(st, merged), { immediate: true });
+      } catch (err) {
+        alert('Nieprawidłowy plik JSON: ' + err.message);
+      }
+    };
+    r.readAsText(f);
+  });
+  document.getElementById('btn-reset-all').addEventListener('click', () => {
+    if (!confirm('Przywrócić wszystkie ustawienia SzopoZegara 2.0 do domyślnych?')) return;
+    const def = window.SzopoState.createInitialState();
+    bus.updateState((st) => Object.assign(st, def), { immediate: true });
+  });
+
+  // ==================== SYNC UI FROM SHARED STATE ====================
+  function syncUi(state) {
+    const t = state.timer || {};
+    document.getElementById('btn-timer-toggle').innerHTML = t.running ? '&#10074;&#10074; Pauza' : '&#9654; Start';
+    if (document.activeElement?.id !== 'inp-init-min') document.getElementById('inp-init-min').value = Math.max(1, Math.round((t.initialSeconds || 600) / 60));
+    if (document.activeElement?.id !== 'inp-status-label') document.getElementById('inp-status-label').value = t.statusLabel || '';
+    if (document.activeElement?.id !== 'inp-end-text') document.getElementById('inp-end-text').value = t.endText || '';
+    if (document.activeElement?.id !== 'inp-subtitle') document.getElementById('inp-subtitle').value = t.subtitle || '';
+
+    document.getElementById('inp-sec-step').value = state.coins.secondsPerStep || 15;
+    document.getElementById('inp-coin-step').value = state.coins.coinsPerStep || 1;
+    document.getElementById('sel-coin-mode').value = state.coins.mode || 'proportional';
+
+    const r = state.radio || {};
+    document.getElementById('lbl-radio-station').textContent = r.currentStation ? r.currentStation.name : 'Nie wybrano stacji';
+    document.getElementById('btn-radio-toggle').innerHTML = r.playing ? '&#10074;&#10074; Zatrzymaj radio' : '&#9654; Włącz radio';
+    document.getElementById('btn-radio-mute').innerHTML = r.muted ? '&#128263;' : '&#128266;';
+    document.getElementById('inp-radio-vol').value = r.volume ?? 35;
+    document.getElementById('lbl-radio-vol').textContent = (r.volume ?? 35) + '%';
+    document.getElementById('chk-radio-rf').checked = r.royaltyFreeOnly !== false;
+
+    if (document.activeElement?.id !== 'inp-alert-tpl') document.getElementById('inp-alert-tpl').value = state.alerts.template || '';
+    document.getElementById('inp-alert-dur').value = state.alerts.durationSec || 3.5;
+    document.getElementById('lbl-alert-dur').textContent = Number(state.alerts.durationSec || 3.5).toFixed(1) + 's';
+    document.getElementById('inp-alert-size').value = state.alerts.sizePx || 175;
+    document.getElementById('lbl-alert-size').textContent = (state.alerts.sizePx || 175) + 'px';
+
+    const th = state.theme || {};
+    document.getElementById('inp-c1').value = (th.colors && th.colors.primary) || '#ff99c8';
+    document.getElementById('inp-c2').value = (th.colors && th.colors.secondary) || '#ff477e';
+    document.getElementById('inp-c3').value = (th.colors && th.colors.accent) || '#fff3b0';
+    document.getElementById('inp-bg-dark').value = (th.colors && th.colors.bgDark) || '#260b1d';
+    document.getElementById('sel-typo').value = th.typography || 'playful';
+
+    const isDyn = th.background && th.background.mode === 'dynamic';
+    document.getElementById('btn-bg-static').classList.toggle('active', !isDyn);
+    document.getElementById('btn-bg-dynamic').classList.toggle('active', isDyn);
+    document.getElementById('sel-bg-pattern').value = (th.background && th.background.pattern) || 'soft-orbs';
+    document.getElementById('sel-name-style').value = (th.background && th.background.nameStyle) || 'kawaii-pill';
+    if (document.activeElement?.id !== 'inp-streamer-name') document.getElementById('inp-streamer-name').value = state.streamerName || '';
+    document.getElementById('sel-name-pos').value = (th.background && th.background.namePos) || 'bottom';
+
+    document.getElementById('chk-border-on').checked = !(th.border && th.border.enabled === false);
+    document.getElementById('sel-border-style').value = (th.border && th.border.style) || 'kawaii-sparkle';
+    document.getElementById('sel-border-motif').value = (th.border && th.border.motif) || 'auto';
+    if (document.activeElement?.id !== 'inp-border-badge') document.getElementById('inp-border-badge').value = (th.border && th.border.badgeText) || '';
+
+    document.getElementById('inp-ws-url').value = (state.tikfinity && state.tikfinity.wsUrl) || 'ws://localhost:21213/';
+    document.getElementById('chk-ws-streak').checked = !(state.tikfinity && state.tikfinity.waitRepeatEnd === false);
+
+    renderPresentsCompact(state);
+  }
+
+  bus.onMessage((msg) => {
+    if (msg.type === 'state_update' && msg.state) {
+      syncUi(msg.state);
+    } else if (msg.type === 'radio_status') {
+      updateAudioStatusBadge(msg.status, msg.stationName);
+    } else if (msg.type === 'queue_status') {
+      const qEl = document.getElementById('lbl-queue-status');
+      if (msg.active) {
+        qEl.textContent = `Teraz: ${msg.active} · W kolejce: ${msg.queued || 0}`;
+      } else {
+        qEl.textContent = `Kolejka FIFO: pusta (${msg.queued || 0})`;
+      }
+    } else if (msg.type === 'bg_seed' && msg.seed) {
+      latestBgSeed = msg.seed;
+    }
+  });
+
+  populateLayerUrls();
+  syncUi(bus.getState());
+  connectTikFinity();
+})();

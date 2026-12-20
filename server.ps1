@@ -5,8 +5,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $BaseDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ConfigPath = Join-Path $BaseDir 'config.json'
+$V2ConfigPath = Join-Path $BaseDir 'config-v2.json'
 $Prefix = "http://localhost:$Port/"
-$AppUrl = "http://localhost:$Port/raccoon-cake-timer.html"
+$AppUrl = "http://localhost:$Port/config.html"
 
 $MimeTypes = @{
     '.html' = 'text/html; charset=utf-8'
@@ -44,6 +45,20 @@ $LiveState = @{
 }
 $RecentEventKeys = @{}
 $script:LastOverlaySeenMs = [long]0
+
+$V2State = @{
+    serverVersion = 0
+    v2State       = $null
+    events        = (New-Object System.Collections.ArrayList)
+    lastEvent     = $null
+    telemetry     = @{}
+}
+if (Test-Path -LiteralPath $V2ConfigPath) {
+    try {
+        $V2State.v2State = ConvertFrom-Json -InputObject ([System.IO.File]::ReadAllText($V2ConfigPath, [System.Text.Encoding]::UTF8))
+        $V2State.serverVersion = 1
+    } catch {}
+}
 
 function Invoke-MaterializeTime {
     param([long]$NowMs)
@@ -160,6 +175,57 @@ try {
                 continue
             }
 
+            if ($path -eq '/api/v2/telemetry' -and $req.HttpMethod -eq 'POST') {
+                $ms = New-Object System.IO.MemoryStream
+                $req.InputStream.CopyTo($ms)
+                $msg = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($ms.ToArray()))
+                $ms.Dispose()
+                if ($null -ne $msg -and $null -ne $msg.type) {
+                    $V2State.telemetry[[string]$msg.type] = $msg
+                }
+                Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes('{"ok":true}'))
+                continue
+            }
+
+            if ($path -eq '/api/v2/state') {
+                if ($req.HttpMethod -eq 'GET') {
+                    $snap = [ordered]@{
+                        serverVersion = $V2State.serverVersion
+                        v2State       = $V2State.v2State
+                        events        = @($V2State.events)
+                        lastEvent     = $V2State.lastEvent
+                        telemetry     = $V2State.telemetry
+                    }
+                    $jsonOut = $snap | ConvertTo-Json -Depth 12 -Compress
+                    Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($jsonOut))
+                    continue
+                }
+                if ($req.HttpMethod -eq 'POST') {
+                    $ms = New-Object System.IO.MemoryStream
+                    $req.InputStream.CopyTo($ms)
+                    $patch = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($ms.ToArray()))
+                    $ms.Dispose()
+                    if ($null -ne $patch.PSObject.Properties['v2State'] -and $null -ne $patch.v2State) {
+                        $V2State.v2State = $patch.v2State
+                        $V2State.serverVersion = [int]$V2State.serverVersion + 1
+                        $tmp = "$V2ConfigPath.tmp"
+                        $txt = $patch.v2State | ConvertTo-Json -Depth 12
+                        [System.IO.File]::WriteAllText($tmp, $txt, (New-Object System.Text.UTF8Encoding($false)))
+                        Move-Item -LiteralPath $tmp -Destination $V2ConfigPath -Force
+                    }
+                    if ($null -ne $patch.PSObject.Properties['event'] -and $null -ne $patch.event) {
+                        $nextId = if ($null -ne $V2State.lastEvent) { [int]$V2State.lastEvent.id + 1 } else { 1 }
+                        $patch.event | Add-Member -NotePropertyName 'id' -NotePropertyValue $nextId -Force
+                        $V2State.lastEvent = $patch.event
+                        [void]$V2State.events.Add($patch.event)
+                        while ($V2State.events.Count -gt 30) { $V2State.events.RemoveAt(0) }
+                    }
+                    $resp = ([ordered]@{ ok = $true; serverVersion = $V2State.serverVersion; lastEvent = $V2State.lastEvent }) | ConvertTo-Json -Depth 8 -Compress
+                    Send-Bytes -Response $res -StatusCode 200 -ContentType 'application/json; charset=utf-8' -Bytes ([System.Text.Encoding]::UTF8.GetBytes($resp))
+                    continue
+                }
+            }
+
             if ($path -eq '/api/state') {
                 if ($req.HttpMethod -eq 'GET') {
                     if ($req.QueryString['role'] -eq 'overlay') { $script:LastOverlaySeenMs = Get-NowMs }
@@ -269,7 +335,7 @@ try {
             }
 
             # Static file serving
-            $relPath = if ($path -eq '/' -or $path -eq '/overlay' -or $path -eq '/overlay.html' -or [string]::IsNullOrEmpty($path)) { 'raccoon-cake-timer.html' } else { $path.TrimStart('/') }
+            $relPath = if ($path -eq '/' -or [string]::IsNullOrEmpty($path)) { 'config.html' } elseif ($path -eq '/overlay' -or $path -eq '/overlay.html') { 'raccoon-cake-timer.html' } else { $path.TrimStart('/') }
             $relPath = [System.Uri]::UnescapeDataString($relPath) -replace '/', [System.IO.Path]::DirectorySeparatorChar
             $fullPath = [System.IO.Path]::GetFullPath((Join-Path $BaseDir $relPath))
 

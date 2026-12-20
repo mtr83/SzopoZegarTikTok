@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SzopoZegar 2.0 — Panel Sterowania i Podgląd Warstw</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/config.css">
+</head>
+<body class="config-page">
+
+  <!-- ==================== LEFT: LIVE 3-LAYER PREVIEW & URL HUB ==================== -->
+  <main class="preview-hub">
+    <div class="hub-top">
+      <div class="hub-brand">
+        <h1>SzopoZegar 2.0 — Modułowy Overlay TikTok LIVE</h1>
+        <p>3 niezależne warstwy Browser Source (0 menu na warstwach, pełna synchronizacja na żywo)</p>
+      </div>
+      <div class="preview-filter-bar">
+        <button type="button" class="btn btn-sm btn-primary" data-preview="all">Wszystkie 3</button>
+        <button type="button" class="btn btn-sm" data-preview="border">1. Ramka</button>
+        <button type="button" class="btn btn-sm" data-preview="szopo">2. Zegar</button>
+        <button type="button" class="btn btn-sm" data-preview="bg">3. Tło</button>
+      </div>
+    </div>
+
+    <div class="preview-stage-wrap">
+      <!-- Live 9:16 stacked preview of the 3 independent HTML layers -->
+      <div class="phone-frame" aria-label="Podgląd na żywo 9:16">
+        <iframe id="prev-bg" class="layer-iframe" src="layer-background.html" title="Warstwa Tła"></iframe>
+        <iframe id="prev-szopo" class="layer-iframe szopo-frame" src="layer-szopozegar.html?preview=1" title="Warstwa SzopoZegara"></iframe>
+        <iframe id="prev-border" class="layer-iframe" src="layer-border-alerts.html" title="Warstwa Ramki i Alertów"></iframe>
+      </div>
+
+      <!-- Copyable URLs for TikTok Live Studio Browser Sources -->
+      <div class="urls-column">
+        <div class="layer-url-card">
+          <div class="layer-url-head">
+            <span class="layer-title">Warstwa 1 (Górna): Ramka i Alerty</span>
+            <span class="layer-order-badge">1080×1920 · Przezroczysta</span>
+          </div>
+          <div class="layer-desc">Dynamiczna obwódka ekranu + centralne podziękowania za prezenty (kolejka FIFO, combo, 3 poziomy).</div>
+          <div class="row">
+            <input id="url-layer-border" type="text" readonly style="font-family:ui-monospace,monospace;font-size:11.5px;">
+            <button type="button" class="btn btn-primary btn-sm copy-url-btn" data-target="url-layer-border" style="flex:0 0 88px;">Kopiuj</button>
+          </div>
+        </div>
+
+        <div class="layer-url-card">
+          <div class="layer-url-head">
+            <span class="layer-title">Warstwa 2 (Środkowa): SzopoZegar + Radio</span>
+            <span class="layer-order-badge">Kompaktowa · Przezroczysta</span>
+          </div>
+          <div class="layer-desc">Sam widżet szopa z ciastem i zegarem + automatyczne radio. Pozycję i rozmiar ustawiasz bezpośrednio w TikTok Live Studio.</div>
+          <div class="row">
+            <input id="url-layer-szopo" type="text" readonly style="font-family:ui-monospace,monospace;font-size:11.5px;">
+            <button type="button" class="btn btn-primary btn-sm copy-url-btn" data-target="url-layer-szopo" style="flex:0 0 88px;">Kopiuj</button>
+          </div>
+        </div>
+
+        <div class="layer-url-card">
+          <div class="layer-url-head">
+            <span class="layer-title">Warstwa 3 (Dolna): Tło i Nazwa Streamera</span>
+            <span class="layer-order-badge">1080×1920 · Statyczne/Dynamiczne</span>
+          </div>
+          <div class="layer-desc">Tło dopasowane do motywu (tryb statyczny oszczędza GPU) + stylizowana nazwa streamera.</div>
+          <div class="row">
+            <input id="url-layer-bg" type="text" readonly style="font-family:ui-monospace,monospace;font-size:11.5px;">
+            <button type="button" class="btn btn-primary btn-sm copy-url-btn" data-target="url-layer-bg" style="flex:0 0 88px;">Kopiuj</button>
+          </div>
+        </div>
+
+        <div class="layer-url-card">
+          <div class="layer-url-head">
+            <span class="layer-title">Kolejność warstw w TikTok Live Studio</span>
+          </div>
+          <div class="layer-desc" style="margin:0;">
+            1. <strong>Góra:</strong> <code>layer-border-alerts.html</code><br>
+            2. <strong>Środek:</strong> <code>layer-szopozegar.html</code> (przesuń i przeskaluj myszką w TTStudio)<br>
+            3. <strong>Twoja kamera / gra</strong><br>
+            4. <strong>Dół:</strong> <code>layer-background.html</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== RIGHT: CONTROL PANEL ==================== -->
+  <aside class="control-panel">
+    <div class="panel-header">
+      <h2>Panel Sterowania</h2>
+      <div class="status-pills">
+        <span id="badge-audio" class="badge">Radio: Wyłączone</span>
+        <span id="badge-ws" class="badge">TikFinity: Offline</span>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="tab-clock">Zegar i Radio</button>
+      <button type="button" class="tab-btn" data-tab="tab-alerts">Alerty</button>
+      <button type="button" class="tab-btn" data-tab="tab-theme">Motyw AI i Tło</button>
+      <button type="button" class="tab-btn" data-tab="tab-connect">TikFinity</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- ==================== TAB 1: ZEGAR I RADIO ==================== -->
+      <div id="tab-clock" class="tab-pane active">
+        <div class="card">
+          <h3 class="card-title">Sterowanie SzopoZegarem</h3>
+          <div class="row-wrap" style="margin-bottom:10px;">
+            <button id="btn-timer-toggle" type="button" class="btn btn-primary">&#9654; Start</button>
+            <button id="btn-timer-reset" type="button" class="btn">Resetuj</button>
+            <button type="button" class="btn btn-sm" data-delta="-300">-5m</button>
+            <button type="button" class="btn btn-sm" data-delta="-60">-1m</button>
+            <button type="button" class="btn btn-sm" data-delta="60">+1m</button>
+            <button type="button" class="btn btn-sm" data-delta="300">+5m</button>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <div class="field" style="margin:0;">
+              <label for="inp-init-min">Czas początkowy (minuty)</label>
+              <input id="inp-init-min" type="number" min="1" max="1440" value="10">
+            </div>
+            <div class="field" style="margin:0; flex:0.7; align-self:flex-end;">
+              <button id="btn-apply-init" type="button" class="btn btn-success" style="width:100%;">Ustaw i resetuj</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inp-status-label">Nagłówek nad zegarem</label>
+            <input id="inp-status-label" type="text" placeholder="Pozostały czas ciasta">
+          </div>
+          <div class="row">
+            <div class="field" style="margin:0;">
+              <label for="inp-end-text">Tekst przy 0:00</label>
+              <input id="inp-end-text" type="text" placeholder="CIASTO ZJEDZONE!">
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="inp-subtitle">Podpis pod zegarem</label>
+              <input id="inp-subtitle" type="text" placeholder="(opcjonalnie)">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Przelicznik monet na czas</h3>
+          <div class="row">
+            <div class="field" style="margin:0;">
+              <label for="inp-sec-step">Dodaj sekund</label>
+              <input id="inp-sec-step" type="number" min="1" value="15">
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="inp-coin-step">Za każde X monet</label>
+              <input id="inp-coin-step" type="number" min="1" value="1">
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label for="sel-coin-mode">Tryb przeliczania</label>
+            <select id="sel-coin-mode">
+              <option value="proportional">Proporcjonalnie (dokładny przelicznik)</option>
+              <option value="bank">Skarbonka (zbiera monety do X)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Radio (odtwarzane automatycznie w layer-szopozegar.html)</h3>
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <span id="lbl-radio-station" style="font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Nie wybrano stacji</span>
+            <span id="badge-audio-detail" class="badge" style="flex:0 0 auto;">Wyłączone</span>
+          </div>
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <button id="btn-radio-toggle" type="button" class="btn btn-primary btn-sm">&#9654; Włącz radio</button>
+            <button id="btn-radio-mute" type="button" class="btn btn-sm">&#128266;</button>
+            <div style="flex:1; display:flex; align-items:center; gap:6px;">
+              <input id="inp-radio-vol" type="range" min="0" max="100" value="35">
+              <span id="lbl-radio-vol" style="font-size:11.5px; min-width:32px;">35%</span>
+            </div>
+          </div>
+          <div id="radio-blocked-hint" class="hint" style="display:none; color:#fde047; margin-bottom:8px;">
+            &#128274; Przeglądarka zablokowała autoodtwarzanie w warstwie <code>layer-szopozegar.html</code> — kliknij raz w źródło (Interakcja w TTStudio/OBS) lub kliknij ponownie „Włącz radio”.
+          </div>
+          <div class="field">
+            <label for="inp-radio-prompt">Asystent AI — dobierz stację:</label>
+            <div class="row">
+              <input id="inp-radio-prompt" type="text" placeholder="np. spokojny lofi, synthwave gaming, jazz...">
+              <button id="btn-radio-ai" type="button" class="btn btn-primary btn-sm" style="flex:0.55;">&#10024; Dobierz</button>
+            </div>
+          </div>
+          <label class="check-row">
+            <input id="chk-radio-rf" type="checkbox" checked>
+            <span>Tylko muzyka bez praw autorskich (Royalty-Free / Stream-safe)</span>
+          </label>
+          <div id="radio-stations-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: ALERTY I KOLEJKA FIFO ==================== -->
+      <div id="tab-alerts" class="tab-pane">
+        <div class="card">
+          <h3 class="card-title">Testy alertów prezentów (3 poziomy + Combo)</h3>
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <button id="btn-test-t1" type="button" class="btn btn-sm">Poziom 1 (Róża · 1m)</button>
+            <button id="btn-test-t2" type="button" class="btn btn-sm btn-success">Poziom 2 (Pączek · 30m)</button>
+            <button id="btn-test-t3" type="button" class="btn btn-sm btn-primary">Poziom 3 VIP (Galaktyka · 1000m)</button>
+            <button id="btn-test-combo" type="button" class="btn btn-sm">Combo (Róża × 10)</button>
+          </div>
+          <div class="queue-box">
+            <div id="lbl-queue-status">Kolejka FIFO: pusta</div>
+            <button id="btn-clear-queue" type="button" class="btn btn-sm btn-danger">Wyczyść</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Ustawienia alertów (layer-border-alerts.html)</h3>
+          <div class="field">
+            <label for="inp-alert-tpl">Szablon podziękowania</label>
+            <input id="inp-alert-tpl" type="text" placeholder="Dziękujemy {user}! +{time}">
+          </div>
+          <div class="row">
+            <div class="field" style="margin:0;">
+              <label for="inp-alert-dur">Czas wyświetlania: <span id="lbl-alert-dur">3.5s</span></label>
+              <input id="inp-alert-dur" type="range" min="1.5" max="8" step="0.5" value="3.5">
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="inp-alert-size">Rozmiar: <span id="lbl-alert-size">175px</span></label>
+              <input id="inp-alert-size" type="range" min="100" max="260" step="5" value="175">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Skonfigurowane prezenty</h3>
+          <div id="presents-compact-list"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: MOTYW AI, OBWÓDKA I TŁO ==================== -->
+      <div id="tab-theme" class="tab-pane">
+        <div class="card">
+          <h3 class="card-title">&#10024; Sparowany Generator Motywów AI</h3>
+          <div class="field">
+            <label for="inp-theme-prompt">Prompt motywu (kolory, klimat, ozdoby):</label>
+            <input id="inp-theme-prompt" type="text" placeholder="np. cyberpunk neonowy fiolet i turkus, przytulny las, złoty VIP...">
+          </div>
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <button type="button" class="chip theme-chip" data-prompt="cyberpunk neonowy fiolet i turkus gaming">&#9889; Cyber</button>
+            <button type="button" class="chip theme-chip" data-prompt="słodki pastelowy róż kawaii serduszka">&#127800; Kawaii</button>
+            <button type="button" class="chip theme-chip" data-prompt="przytulny las jesienny szop liście">&#127794; Las</button>
+            <button type="button" class="chip theme-chip" data-prompt="luksusowy złoty VIP diamenty">&#128081; VIP</button>
+            <button type="button" class="chip theme-chip" data-prompt="zimowy lód błękit śnieżynki">&#10052;&#65039; Lód</button>
+            <button type="button" class="chip theme-chip" data-prompt="kosmos galaktyka granat gwiazdy">&#127756; Kosmos</button>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <button id="btn-gen-theme" type="button" class="btn btn-primary" style="flex:1.5;">&#10024; Generuj cały motyw (AI)</button>
+            <button id="btn-gen-var" type="button" class="btn" style="flex:0.7;">&#127922; Wariacja</button>
+          </div>
+          <div class="row">
+            <button id="btn-match-border" type="button" class="btn btn-success btn-sm" title="Generuje obwódkę dopasowaną do aktualnego tła">Dopasuj obwódkę do tła</button>
+            <button id="btn-match-bg" type="button" class="btn btn-success btn-sm" title="Generuje tło dopasowane do aktualnej obwódki">Dopasuj tło do obwódki</button>
+          </div>
+          <div id="theme-summary" class="summary-box"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Kolory i Typografia (wspólne dla wszystkich 3 warstw)</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <div class="field" style="margin:0;"><label>Kolor 1</label><input id="inp-c1" type="color" value="#ff99c8"></div>
+            <div class="field" style="margin:0;"><label>Kolor 2</label><input id="inp-c2" type="color" value="#ff477e"></div>
+            <div class="field" style="margin:0;"><label>Akcent</label><input id="inp-c3" type="color" value="#fff3b0"></div>
+            <div class="field" style="margin:0;"><label>Tło</label><input id="inp-bg-dark" type="color" value="#260b1d"></div>
+          </div>
+          <div class="field">
+            <label for="sel-typo">Czcionka motywu</label>
+            <select id="sel-typo">
+              <option value="playful">Fredoka (przyjazna / zaokrąglona)</option>
+              <option value="cyber">Orbitron (Cyberpunk / Gaming)</option>
+              <option value="royal">Cinzel (Złoty / Elegancki)</option>
+              <option value="clean">Nunito (Nowoczesna / Czysta)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Ustawienia Tła (layer-background.html)</h3>
+          <div class="field">
+            <label>Tryb wydajności tła</label>
+            <div class="mode-toggle">
+              <button id="btn-bg-static" type="button" class="mode-btn active">Statyczne (oszczędza GPU)</button>
+              <button id="btn-bg-dynamic" type="button" class="mode-btn">Dynamiczne (animowane)</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <div class="field" style="margin:0;">
+              <label for="sel-bg-pattern">Wzór tła</label>
+              <select id="sel-bg-pattern">
+                <option value="soft-orbs">Miękkie kule</option>
+                <option value="cyber-grid">Siatka Cyber</option>
+                <option value="starfield">Gwiazdy / Kosmos</option>
+                <option value="aurora-wave">Zorza polarna</option>
+                <option value="forest-mist">Mgła leśna</option>
+                <option value="royal-bokeh">Złoty bokeh</option>
+                <option value="ember-glow">Ognisty żar</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="sel-name-style">Styl nazwy streamera</label>
+              <select id="sel-name-style">
+                <option value="kawaii-pill">Kawaii Pill</option>
+                <option value="neon-glow">Neon Glow</option>
+                <option value="cyber-tag">Cyber Tag</option>
+                <option value="cozy-wood">Drewno / Las</option>
+                <option value="royal-gold">Złoty VIP</option>
+                <option value="minimal-clean">Minimalistyczny</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field" style="margin:0; flex:1.5;">
+              <label for="inp-streamer-name">Nazwa streamera na tle</label>
+              <input id="inp-streamer-name" type="text" placeholder="@twojanazwa">
+            </div>
+            <div class="field" style="margin:0; flex:0.7;">
+              <label for="sel-name-pos">Pozycja</label>
+              <select id="sel-name-pos">
+                <option value="bottom">Dół</option>
+                <option value="top">Góra</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Ustawienia Obwódki (layer-border-alerts.html)</h3>
+          <label class="check-row" style="margin-top:0; margin-bottom:8px;">
+            <input id="chk-border-on" type="checkbox" checked>
+            <span>Pokaż obwódkę ekranu</span>
+          </label>
+          <div class="row" style="margin-bottom:8px;">
+            <div class="field" style="margin:0;">
+              <label for="sel-border-style">Styl ramki</label>
+              <select id="sel-border-style">
+                <option value="kawaii-sparkle">Kawaii</option>
+                <option value="neon-glow">Neonowy blask</option>
+                <option value="cyber-hud">Cyber HUD</option>
+                <option value="cozy-forest">Przytulny las</option>
+                <option value="royal-gold">Złoty VIP</option>
+                <option value="ice-crystal">Zimowy kryształ</option>
+                <option value="fire-ember">Ognista energia</option>
+                <option value="minimal-glass">Minimalistyczny</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="sel-border-motif">Ozdoby rogów</label>
+              <select id="sel-border-motif">
+                <option value="auto">Automatyczne</option>
+                <option value="hearts">Serduszka</option>
+                <option value="stars">Gwiazdki</option>
+                <option value="cyber">Cyber</option>
+                <option value="leaves">Liście</option>
+                <option value="snowflakes">Śnieżynki</option>
+                <option value="diamonds">Diamenty</option>
+                <option value="flames">Płomienie</option>
+                <option value="none">Brak</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inp-border-badge">Napis na ramce (opcjonalnie)</label>
+            <input id="inp-border-badge" type="text" placeholder="np. 🔴 LIVE · @szopozegar">
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: TIKFINITY I KOPIA ==================== -->
+      <div id="tab-connect" class="tab-pane">
+        <div class="card">
+          <h3 class="card-title">TikFinity WebSocket</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="inp-ws-url" type="url" value="ws://localhost:21213/">
+            <button id="btn-ws-reconn" type="button" class="btn btn-primary" style="flex:0.5;">Połącz</button>
+          </div>
+          <label class="check-row">
+            <input id="chk-ws-streak" type="checkbox" checked>
+            <span>Czekaj na koniec combo (zalecane)</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Kopia zapasowa i reset</h3>
+          <div class="row-wrap">
+            <button id="btn-export" type="button" class="btn btn-sm">Pobierz JSON</button>
+            <button id="btn-import" type="button" class="btn btn-sm">Wczytaj JSON</button>
+            <input id="inp-import" type="file" accept=".json,application/json" style="display:none;">
+            <button id="btn-reset-all" type="button" class="btn btn-sm btn-danger">Przywróć domyślne</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="js/sanitize.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/config-app.js"></script>
+</body>
+</html>

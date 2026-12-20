@@ -1,6 +1,8 @@
 # Lokalne ustawienia użytkownika i wgrane obrazki
 config.json
 config.json.tmp
+config-v2.json
+config-v2.json.tmp
 
 # Pliki tymczasowe i paczki wydaniowe
 __pycache__/

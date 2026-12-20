@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SzopoZegar — Warstwa Górna (Ramka i Alerty)</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/border-alerts.css">
+</head>
+<body class="transparent-layer border-alerts-page">
+  <div id="border-layer" class="style-neon-glow" aria-hidden="true">
+    <div id="frame-ring"></div>
+    <div id="frame-inner-line"></div>
+    <div id="frame-corners">
+      <div class="frame-corner tl" id="corner-tl"></div>
+      <div class="frame-corner tr" id="corner-tr"></div>
+      <div class="frame-corner bl" id="corner-bl"></div>
+      <div class="frame-corner br" id="corner-br"></div>
+    </div>
+    <div id="frame-particles"></div>
+    <div id="frame-badge" class="pos-top"></div>
+  </div>
+
+  <!-- Centered Gift Thank-You Stage (FIFO queue + combo aggregation + 3 intensity tiers) -->
+  <div id="alerts-stage" aria-live="polite"></div>
+
+  <script src="js/sanitize.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/border-alerts-app.js"></script>
+</body>
+</html>
