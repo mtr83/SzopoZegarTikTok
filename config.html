@@ -128,9 +128,10 @@
     </div>
 
     <div class="tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="tab-clock">Zegar i Radio</button>
+      <button type="button" class="tab-btn active" data-tab="tab-clock">Zegar</button>
+      <button type="button" class="tab-btn" data-tab="tab-radio">Radio</button>
       <button type="button" class="tab-btn" data-tab="tab-alerts">Alerty</button>
-      <button type="button" class="tab-btn" data-tab="tab-theme">Motyw AI i Tło</button>
+      <button type="button" class="tab-btn" data-tab="tab-theme">Motyw AI</button>
       <button type="button" class="tab-btn" data-tab="tab-connect">TikFinity</button>
     </div>
 
@@ -318,11 +319,14 @@
             </select>
           </div>
         </div>
+      </div>
 
+      <!-- ==================== TAB 2: RADIO INTERNETOWE I ASYSTENT AI ==================== -->
+      <div id="tab-radio" class="tab-pane">
         <div class="card">
-          <h3 class="card-title">Radio (odtwarzane automatycznie w layer-szopozegar.html)</h3>
-          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-            <span id="lbl-radio-station" style="font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Nie wybrano stacji</span>
+          <h3 class="card-title">Odtwarzacz Radia (layer-szopozegar.html)</h3>
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <span id="lbl-radio-station" style="font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Nie wybrano stacji</span>
             <span id="badge-audio-detail" class="badge" style="flex:0 0 auto;">Wyłączone</span>
           </div>
           <div class="row-wrap" style="margin-bottom:8px;">
@@ -333,21 +337,34 @@
               <span id="lbl-radio-vol" style="font-size:11.5px; min-width:32px;">35%</span>
             </div>
           </div>
-          <div id="radio-blocked-hint" class="hint" style="display:none; color:#fde047; margin-bottom:8px;">
+          <div id="radio-blocked-hint" class="hint" style="display:none; color:#fde047;">
             &#128274; Przeglądarka zablokowała autoodtwarzanie w warstwie <code>layer-szopozegar.html</code> — kliknij raz w źródło (Interakcja w TTStudio/OBS) lub kliknij ponownie „Włącz radio”.
           </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">&#10024; Asystent AI — Wyszukiwarka Stacji</h3>
           <div class="field">
-            <label for="inp-radio-prompt">Asystent AI — dobierz stację:</label>
+            <label for="inp-radio-prompt">Wpisz gatunek, nastrój lub okazję (np. kolędy, świąteczna, lofi):</label>
             <div class="row">
-              <input id="inp-radio-prompt" type="text" placeholder="np. spokojny lofi, synthwave gaming, jazz...">
-              <button id="btn-radio-ai" type="button" class="btn btn-primary btn-sm" style="flex:0.55;">&#10024; Dobierz</button>
+              <input id="inp-radio-prompt" type="text" placeholder="np. kolędy, muzyka świąteczna, spokojny lofi, synthwave...">
+              <button id="btn-radio-ai" type="button" class="btn btn-primary btn-sm" style="flex:0.55;">&#10024; Szukaj</button>
             </div>
           </div>
-          <label class="check-row">
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <button type="button" class="chip radio-mood-chip" data-radio-q="kolędy świąteczna boże narodzenie">&#127876; Kolędy / Święta</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="spokojny lofi chill">&#9749; Lo-Fi</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="synthwave gaming cyberpunk">&#127918; Synthwave</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="jazz kawiarnia lounge">&#127927; Jazz</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="pianino klasyka spokojny">&#127929; Pianino</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="elektronika energia house">&#9889; Elektronika</button>
+          </div>
+          <label class="check-row" style="margin-bottom:6px;">
             <input id="chk-radio-rf" type="checkbox" checked>
-            <span>Tylko muzyka bez praw autorskich (Royalty-Free / Stream-safe)</span>
+            <span>Preferuj muzykę bez praw autorskich (Royalty-Free / Stream-safe)</span>
           </label>
-          <div id="radio-stations-list" style="margin-top:8px;"></div>
+          <div id="lbl-radio-search-status" class="hint" style="margin-bottom:8px;"></div>
+          <div id="radio-stations-list"></div>
         </div>
       </div>
 
