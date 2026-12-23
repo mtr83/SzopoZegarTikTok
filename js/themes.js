@@ -196,14 +196,38 @@
     };
   }
 
+  const MASCOT_CATALOG = [
+    { id: 'raccoon', labelPl: '🦝 Szop', keys: ['szop', 'raccoon', 'szopik'] },
+    { id: 'cat',     labelPl: '🐱 Kotek', keys: ['kot', 'kotek', 'koci', 'cat', 'kitty', 'neko'] },
+    { id: 'dog',     labelPl: '🐶 Piesek', keys: ['pies', 'piesek', 'corgi', 'dog', 'shiba', 'psiak'] },
+    { id: 'dragon',  labelPl: '🐉 Smok', keys: ['smok', 'smocz', 'dragon'] },
+    { id: 'ghost',   labelPl: '👻 Duszek', keys: ['duch', 'duszek', 'ghost', 'upior'] },
+    { id: 'pizza',   labelPl: '🍕 Pizza', keys: ['pizza', 'pizz'] },
+    { id: 'coffee',  labelPl: '☕ Kawa', keys: ['kawa', 'kawow', 'coffee', 'latte', 'espresso'] },
+    { id: 'cake',    labelPl: '🍰 Ciasto', keys: ['ciast', 'tort', 'babeczk', 'cake', 'cupcake'] }
+  ];
+
+  function detectMascot(norm) {
+    for (const m of MASCOT_CATALOG) {
+      if (m.keys.some((k) => norm.includes(k))) return m;
+    }
+    return null;
+  }
+
   function generateFullThemeFromPrompt(prompt, currentMode, variationStep) {
     const raw = String(prompt || '').trim();
     const norm = normalizePolish(raw);
+    const mascot = detectMascot(norm);
+
     let best = ARCHETYPES[0];
     let bestScore = -1;
     for (const a of ARCHETYPES) {
       let sc = 0;
-      for (const k of a.keys) if (norm.includes(k)) sc += 10;
+      for (const k of a.keys) {
+        if (norm.includes(k)) {
+          sc += (k === 'szop' ? 3 : 10);
+        }
+      }
       if (sc > bestScore) { bestScore = sc; best = a; }
     }
     if (bestScore <= 0) {
@@ -241,13 +265,20 @@
     else if (norm.includes('cyber') || norm.includes('hud')) motif = 'cyber';
     else if (norm.includes('bez ozdob') || norm.includes('minimal')) motif = 'none';
 
+    const combinedName = (mascot ? `${best.name} + ${mascot.labelPl}` : best.name) + (step > 0 ? ` #${step + 1}` : '');
     return {
-      name: best.name + (step > 0 ? ` #${step + 1}` : ''),
+      name: combinedName,
       archetype: best.id,
       lastPrompt: raw,
+      composition: {
+        setting: best.id,
+        settingLabelPl: best.name,
+        mascot: mascot ? mascot.id : '',
+        mascotLabelPl: mascot ? mascot.labelPl : ''
+      },
       colors: { primary, secondary, accent, stroke, bgDark, bgMid },
       typography: best.typography,
-      border: Object.assign({ enabled: true, badgeText: '', badgePos: 'top' }, best.border, { motif }),
+      border: Object.assign({ enabled: true, ringVisible: true, badgeText: '', badgePos: 'top' }, best.border, { motif }),
       background: Object.assign(
         { mode: currentMode === 'dynamic' ? 'dynamic' : 'static', showStreamerName: true, namePos: 'bottom' },
         best.background
@@ -323,92 +354,229 @@
     });
   }
 
-  function buildCornerSvg(motif, primary, secondary, accent) {
-    if (motif === 'none') return '';
+  function buildMascotMiniSvg(mascot, isChristmas, primary, accent) {
+    const hat = isChristmas
+      ? `<path d="M22 24 C26 8, 44 6, 52 18 L56 24 Z" fill="#e63946" stroke="#ffffff" stroke-width="1.8"/>
+         <rect x="20" y="21" width="34" height="6" rx="3" fill="#ffffff"/>
+         <circle cx="55" cy="18" r="4.5" fill="#ffffff"/>`
+      : '';
+    if (mascot === 'raccoon') {
+      return `<g transform="translate(8, 12) scale(0.92)">
+        <circle cx="22" cy="24" r="8" fill="#7c7c84" stroke="#2b2628" stroke-width="2.5"/>
+        <circle cx="52" cy="24" r="8" fill="#7c7c84" stroke="#2b2628" stroke-width="2.5"/>
+        <ellipse cx="37" cy="40" rx="22" ry="18" fill="#9a9aa4" stroke="#2b2628" stroke-width="2.8"/>
+        <ellipse cx="27" cy="39" rx="8" ry="6" fill="#2b2628"/>
+        <ellipse cx="47" cy="39" rx="8" ry="6" fill="#2b2628"/>
+        <circle cx="27" cy="38" r="2.8" fill="#ffffff"/>
+        <circle cx="47" cy="38" r="2.8" fill="#ffffff"/>
+        <ellipse cx="37" cy="46" rx="9" ry="6" fill="#f3f4f6"/>
+        <ellipse cx="37" cy="44" rx="3.8" ry="2.6" fill="#1f1b1d"/>
+        ${hat}
+      </g>`;
+    }
+    if (mascot === 'cat') {
+      return `<g transform="translate(8, 12) scale(0.92)">
+        <polygon points="16,32 20,12 32,24" fill="${primary}" stroke="#2b1b2f" stroke-width="2.5"/>
+        <polygon points="58,32 54,12 42,24" fill="${primary}" stroke="#2b1b2f" stroke-width="2.5"/>
+        <ellipse cx="37" cy="40" rx="21" ry="17" fill="${primary}" stroke="#2b1b2f" stroke-width="2.8"/>
+        <circle cx="29" cy="38" r="3.2" fill="#2b1b2f"/><circle cx="45" cy="38" r="3.2" fill="#2b1b2f"/>
+        <path d="M33 44 Q37 48 41 44" stroke="#2b1b2f" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        ${hat}
+      </g>`;
+    }
+    if (mascot === 'dog') {
+      return `<g transform="translate(8, 12) scale(0.92)">
+        <polygon points="15,34 14,12 30,24" fill="#f4a261" stroke="#5c3111" stroke-width="2.5"/>
+        <polygon points="59,34 60,12 44,24" fill="#f4a261" stroke="#5c3111" stroke-width="2.5"/>
+        <ellipse cx="37" cy="41" rx="21" ry="17" fill="#f4a261" stroke="#5c3111" stroke-width="2.8"/>
+        <ellipse cx="37" cy="46" rx="12" ry="9" fill="#ffffff"/>
+        <circle cx="29" cy="38" r="3" fill="#2b2d42"/><circle cx="45" cy="38" r="3" fill="#2b2d42"/>
+        <ellipse cx="37" cy="44" rx="4" ry="2.8" fill="#2b2d42"/>
+        ${hat}
+      </g>`;
+    }
+    if (mascot === 'dragon') {
+      return `<g transform="translate(8, 12) scale(0.92)">
+        <polygon points="18,28 12,10 28,22" fill="${accent}" stroke="#1b4332" stroke-width="2.2"/>
+        <polygon points="56,28 62,10 46,22" fill="${accent}" stroke="#1b4332" stroke-width="2.2"/>
+        <ellipse cx="37" cy="40" rx="20" ry="16" fill="#2a9d5c" stroke="#1b4332" stroke-width="2.8"/>
+        <circle cx="29" cy="37" r="3.4" fill="${accent}"/><circle cx="45" cy="37" r="3.4" fill="${accent}"/>
+        <circle cx="29" cy="37" r="1.5" fill="#111"/><circle cx="45" cy="37" r="1.5" fill="#111"/>
+        ${hat}
+      </g>`;
+    }
+    return '';
+  }
+
+  function buildCornerSvg(motif, primary, secondary, accent, position, extraMotif) {
+    if (motif === 'none' && !extraMotif) return '';
+    const isBottom = position === 'bottom';
     let raw = '';
+
+    if (isBottom && extraMotif) {
+      const mascotG = buildMascotMiniSvg(extraMotif, motif === 'christmas', primary, accent);
+      if (mascotG) {
+        const baseAccent = motif === 'christmas'
+          ? `<path d="M4 72 C18 68, 48 68, 72 72" stroke="#1b8a4b" stroke-width="7" stroke-linecap="round"/>
+             <circle cx="14" cy="68" r="4" fill="#e63946"/><circle cx="62" cy="68" r="4" fill="${accent}"/>`
+          : `<path d="M6 70 Q38 64 70 70" stroke="${primary}" stroke-width="4" stroke-linecap="round"/>`;
+        raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+          ${baseAccent}
+          ${mascotG}
+        </svg>`;
+        return global.SzopoSanitize.sanitizeSvg(raw);
+      }
+    }
+
     if (motif === 'christmas') {
-      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
-        <path d="M8 58 C12 32, 26 14, 62 10" stroke="#1b8a4b" stroke-width="6" stroke-linecap="round"/>
-        <path d="M12 46 C6 34, 16 24, 26 30 C20 38, 16 44, 12 46 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
-        <path d="M24 26 C26 12, 42 10, 44 22 C36 26, 28 28, 24 26 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
-        <path d="M40 16 C48 6, 62 10, 60 20 C52 22, 44 20, 40 16 Z" fill="#1b8a4b" stroke="#0d4a26" stroke-width="2"/>
-        <circle cx="24" cy="26" r="5" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
-        <circle cx="31" cy="31" r="4.5" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
-        <circle cx="22" cy="35" r="4.5" fill="#d62828" stroke="#ffffff" stroke-width="1.5"/>
-        <line x1="48" y1="18" x2="48" y2="30" stroke="${accent}" stroke-width="2"/>
-        <circle cx="48" cy="39" r="10" fill="${primary}" stroke="${accent}" stroke-width="2.5"/>
-        <path d="M41 37 Q48 43 55 37" stroke="${accent}" stroke-width="2" fill="none"/>
-        <path d="M64 26 L66 32 L72 34 L66 36 L64 42 L62 36 L56 34 L62 32 Z" fill="${accent}"/>
-      </svg>`;
+      if (isBottom) {
+        raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+          <path d="M8 22 C12 48, 26 66, 66 70" stroke="#1b8a4b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M12 34 C6 46, 16 56, 26 50 C20 42, 16 36, 12 34 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
+          <path d="M26 54 C28 68, 44 70, 46 58 C38 54, 30 52, 26 54 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
+          <rect x="28" y="34" width="24" height="22" rx="4" fill="${primary}" stroke="${accent}" stroke-width="2.2"/>
+          <line x1="40" y1="34" x2="40" y2="56" stroke="${accent}" stroke-width="3.2"/>
+          <line x1="28" y1="45" x2="52" y2="45" stroke="${accent}" stroke-width="3.2"/>
+          <path d="M40 34 C34 26, 30 30, 36 34 M40 34 C46 26, 50 30, 44 34" stroke="${accent}" stroke-width="2.2" fill="none"/>
+          <circle cx="18" cy="56" r="4.5" fill="#e63946" stroke="#ffffff" stroke-width="1.4"/>
+          <circle cx="24" cy="61" r="4" fill="#d62828" stroke="#ffffff" stroke-width="1.4"/>
+          <path d="M62 46 L64 51 L69 53 L64 55 L62 60 L60 55 L55 53 L60 51 Z" fill="${accent}"/>
+        </svg>`;
+      } else {
+        raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+          <path d="M8 58 C12 32, 26 14, 62 10" stroke="#1b8a4b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M12 46 C6 34, 16 24, 26 30 C20 38, 16 44, 12 46 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
+          <path d="M24 26 C26 12, 42 10, 44 22 C36 26, 28 28, 24 26 Z" fill="#2a9d5c" stroke="#0d4a26" stroke-width="2"/>
+          <path d="M40 16 C48 6, 62 10, 60 20 C52 22, 44 20, 40 16 Z" fill="#1b8a4b" stroke="#0d4a26" stroke-width="2"/>
+          <circle cx="24" cy="26" r="5" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="31" cy="31" r="4.5" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="22" cy="35" r="4.5" fill="#d62828" stroke="#ffffff" stroke-width="1.5"/>
+          <line x1="48" y1="18" x2="48" y2="30" stroke="${accent}" stroke-width="2"/>
+          <circle cx="48" cy="39" r="10" fill="${primary}" stroke="${accent}" stroke-width="2.5"/>
+          <path d="M41 37 Q48 43 55 37" stroke="${accent}" stroke-width="2" fill="none"/>
+          <path d="M64 26 L66 32 L72 34 L66 36 L64 42 L62 36 L56 34 L62 32 Z" fill="${accent}"/>
+        </svg>`;
+      }
     } else if (motif === 'halloween') {
-      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
-        <path d="M4 4 L64 4 M4 4 L4 64 M4 4 L46 46 M4 24 Q24 24 24 4 M4 44 Q40 40 44 4" stroke="rgba(255,255,255,0.45)" stroke-width="1.6"/>
-        <ellipse cx="28" cy="36" rx="16" ry="13" fill="${primary}" stroke="#3b1100" stroke-width="2.5"/>
-        <path d="M28 23 C28 16, 33 15, 35 19" stroke="#2a9d5c" stroke-width="3.5" stroke-linecap="round"/>
-        <polygon points="21,33 25,31 24,36" fill="${accent}"/>
-        <polygon points="35,33 31,31 32,36" fill="${accent}"/>
-        <path d="M20 40 Q28 46 36 40" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M50 18 Q56 12 60 18 Q64 12 70 18 Q64 22 60 20 Q56 22 50 18 Z" fill="${secondary}" stroke="${accent}" stroke-width="1.2"/>
-      </svg>`;
+      if (isBottom) {
+        raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+          <ellipse cx="32" cy="54" rx="18" ry="14" fill="${primary}" stroke="#3b1100" stroke-width="2.5"/>
+          <path d="M32 40 C32 33, 37 32, 39 36" stroke="#2a9d5c" stroke-width="3.5" stroke-linecap="round"/>
+          <polygon points="24,51 29,49 27,54" fill="${accent}"/>
+          <polygon points="40,51 35,49 37,54" fill="${accent}"/>
+          <path d="M23 58 Q32 64 41 58" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M52 38 Q58 32 62 38 Q66 32 72 38 Q66 42 62 40 Q58 42 52 38 Z" fill="${secondary}" stroke="${accent}" stroke-width="1.2"/>
+        </svg>`;
+      } else {
+        raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+          <path d="M4 4 L64 4 M4 4 L4 64 M4 4 L46 46 M4 24 Q24 24 24 4 M4 44 Q40 40 44 4" stroke="rgba(255,255,255,0.45)" stroke-width="1.6"/>
+          <ellipse cx="28" cy="36" rx="16" ry="13" fill="${primary}" stroke="#3b1100" stroke-width="2.5"/>
+          <path d="M28 23 C28 16, 33 15, 35 19" stroke="#2a9d5c" stroke-width="3.5" stroke-linecap="round"/>
+          <polygon points="21,33 25,31 24,36" fill="${accent}"/>
+          <polygon points="35,33 31,31 32,36" fill="${accent}"/>
+          <path d="M20 40 Q28 46 36 40" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M50 18 Q56 12 60 18 Q64 12 70 18 Q64 22 60 20 Q56 22 50 18 Z" fill="${secondary}" stroke="${accent}" stroke-width="1.2"/>
+        </svg>`;
+      }
     } else if (motif === 'sakura') {
+      const branch = isBottom
+        ? `<path d="M6 20 C16 44, 32 62, 66 70" stroke="#7f4f24" stroke-width="4.5" stroke-linecap="round"/>`
+        : `<path d="M6 60 C16 36, 32 18, 66 10" stroke="#7f4f24" stroke-width="4.5" stroke-linecap="round"/>`;
+      const fy1 = isBottom ? 52 : 28;
+      const fy2 = isBottom ? 62 : 16;
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
-        <path d="M6 60 C16 36, 32 18, 66 10" stroke="#7f4f24" stroke-width="4.5" stroke-linecap="round"/>
-        <g transform="translate(26 28)">
+        ${branch}
+        <g transform="translate(26 ${fy1})">
           <circle cx="0" cy="-9" r="6" fill="${primary}"/><circle cx="9" cy="-2" r="6" fill="${primary}"/>
           <circle cx="5" cy="8" r="6" fill="${primary}"/><circle cx="-5" cy="8" r="6" fill="${primary}"/>
           <circle cx="-9" cy="-2" r="6" fill="${primary}"/><circle cx="0" cy="0" r="3.5" fill="${accent}"/>
         </g>
-        <g transform="translate(52 16) scale(0.75)">
+        <g transform="translate(52 ${fy2}) scale(0.75)">
           <circle cx="0" cy="-9" r="6" fill="${secondary}"/><circle cx="9" cy="-2" r="6" fill="${secondary}"/>
           <circle cx="5" cy="8" r="6" fill="${secondary}"/><circle cx="-5" cy="8" r="6" fill="${secondary}"/>
           <circle cx="-9" cy="-2" r="6" fill="${secondary}"/><circle cx="0" cy="0" r="3.5" fill="#ffffff"/>
         </g>
       </svg>`;
     } else if (motif === 'cyber') {
-      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <path d="M4 44 L4 12 L12 4 L44 4" stroke="${accent}" stroke-width="4" stroke-linecap="square"/>
-        <path d="M12 36 L12 18 L18 12 L36 12" stroke="${primary}" stroke-width="2.5"/>
-        <polygon points="4,4 16,4 4,16" fill="${secondary}"/>
-        <circle cx="48" cy="4" r="3" fill="${accent}"/>
-        <circle cx="4" cy="48" r="3" fill="${accent}"/>
-      </svg>`;
+      raw = isBottom
+        ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M4 20 L4 52 L12 60 L44 60" stroke="${accent}" stroke-width="4" stroke-linecap="square"/>
+            <path d="M12 28 L12 46 L18 52 L36 52" stroke="${primary}" stroke-width="2.5"/>
+            <polygon points="4,60 16,60 4,48" fill="${secondary}"/>
+            <circle cx="48" cy="60" r="3" fill="${accent}"/><circle cx="4" cy="16" r="3" fill="${accent}"/>
+          </svg>`
+        : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M4 44 L4 12 L12 4 L44 4" stroke="${accent}" stroke-width="4" stroke-linecap="square"/>
+            <path d="M12 36 L12 18 L18 12 L36 12" stroke="${primary}" stroke-width="2.5"/>
+            <polygon points="4,4 16,4 4,16" fill="${secondary}"/>
+            <circle cx="48" cy="4" r="3" fill="${accent}"/><circle cx="4" cy="48" r="3" fill="${accent}"/>
+          </svg>`;
     } else if (motif === 'hearts') {
+      const hy = isBottom ? 24 : 0;
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <path d="M22 36 C12 28, 8 20, 14 14 C18 10, 22 14, 22 17 C22 14, 26 10, 30 14 C36 20, 32 28, 22 36 Z" fill="${primary}" stroke="#ffffff" stroke-width="2.5"/>
-        <path d="M44 10 L46 15 L51 17 L46 19 L44 24 L42 19 L37 17 L42 15 Z" fill="${accent}"/>
+        <g transform="translate(0 ${hy})">
+          <path d="M22 36 C12 28, 8 20, 14 14 C18 10, 22 14, 22 17 C22 14, 26 10, 30 14 C36 20, 32 28, 22 36 Z" fill="${primary}" stroke="#ffffff" stroke-width="2.5"/>
+          <path d="M44 10 L46 15 L51 17 L46 19 L44 24 L42 19 L37 17 L42 15 Z" fill="${accent}"/>
+        </g>
       </svg>`;
     } else if (motif === 'leaves') {
-      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <path d="M8 44 C8 22, 22 8, 44 8" stroke="${secondary}" stroke-width="4" stroke-linecap="round"/>
-        <path d="M14 28 C10 14, 24 10, 30 18 C24 24, 18 28, 14 28 Z" fill="${primary}" stroke="${accent}" stroke-width="2"/>
-        <path d="M28 16 C36 8, 48 12, 46 22 C38 22, 32 20, 28 16 Z" fill="${accent}" stroke="${secondary}" stroke-width="1.8"/>
-      </svg>`;
+      raw = isBottom
+        ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M8 20 C8 42, 22 56, 44 56" stroke="${secondary}" stroke-width="4" stroke-linecap="round"/>
+            <path d="M14 36 C10 50, 24 54, 30 46 C24 40, 18 36, 14 36 Z" fill="${primary}" stroke="${accent}" stroke-width="2"/>
+            <path d="M28 48 C36 56, 48 52, 46 42 C38 42, 32 44, 28 48 Z" fill="${accent}" stroke="${secondary}" stroke-width="1.8"/>
+          </svg>`
+        : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M8 44 C8 22, 22 8, 44 8" stroke="${secondary}" stroke-width="4" stroke-linecap="round"/>
+            <path d="M14 28 C10 14, 24 10, 30 18 C24 24, 18 28, 14 28 Z" fill="${primary}" stroke="${accent}" stroke-width="2"/>
+            <path d="M28 16 C36 8, 48 12, 46 22 C38 22, 32 20, 28 16 Z" fill="${accent}" stroke="${secondary}" stroke-width="1.8"/>
+          </svg>`;
     } else if (motif === 'snowflakes') {
+      const cy = isBottom ? 42 : 22;
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <g stroke="${accent}" stroke-width="2.6" stroke-linecap="round">
+        <g stroke="${accent}" stroke-width="2.6" stroke-linecap="round" transform="translate(0 ${cy - 22})">
           <line x1="22" y1="8" x2="22" y2="36"/><line x1="8" y1="22" x2="36" y2="22"/>
           <line x1="12" y1="12" x2="32" y2="32"/><line x1="32" y1="12" x2="12" y2="32"/>
         </g>
-        <circle cx="22" cy="22" r="4" fill="#ffffff"/>
+        <circle cx="22" cy="${cy}" r="4" fill="#ffffff"/>
       </svg>`;
     } else if (motif === 'diamonds') {
-      raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <path d="M6 46 L6 10 L10 6 L46 6" stroke="${accent}" stroke-width="3"/>
-        <polygon points="20,10 30,20 20,30 10,20" fill="${primary}" stroke="#ffffff" stroke-width="2"/>
-        <polygon points="46,6 52,12 46,18 40,12" fill="${accent}"/>
-      </svg>`;
+      raw = isBottom
+        ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M6 18 L6 54 L10 58 L46 58" stroke="${accent}" stroke-width="3"/>
+            <polygon points="20,34 30,44 20,54 10,44" fill="${primary}" stroke="#ffffff" stroke-width="2"/>
+            <polygon points="46,46 52,52 46,58 40,52" fill="${accent}"/>
+          </svg>`
+        : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+            <path d="M6 46 L6 10 L10 6 L46 6" stroke="${accent}" stroke-width="3"/>
+            <polygon points="20,10 30,20 20,30 10,20" fill="${primary}" stroke="#ffffff" stroke-width="2"/>
+            <polygon points="46,6 52,12 46,18 40,12" fill="${accent}"/>
+          </svg>`;
     } else if (motif === 'flames') {
+      const fy = isBottom ? 18 : 0;
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <path d="M16 40 C8 30, 12 18, 20 10 C20 18, 26 16, 28 24 C32 18, 36 26, 30 36 C26 42, 18 42, 16 40 Z" fill="${secondary}" stroke="${accent}" stroke-width="2"/>
-        <path d="M19 36 C16 30, 19 24, 23 20 C24 25, 27 27, 25 34 Z" fill="${accent}"/>
+        <g transform="translate(0 ${fy})">
+          <path d="M16 40 C8 30, 12 18, 20 10 C20 18, 26 16, 28 24 C32 18, 36 26, 30 36 C26 42, 18 42, 16 40 Z" fill="${secondary}" stroke="${accent}" stroke-width="2"/>
+          <path d="M19 36 C16 30, 19 24, 23 20 C24 25, 27 27, 25 34 Z" fill="${accent}"/>
+        </g>
       </svg>`;
     } else {
+      const sy = isBottom ? 20 : 0;
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-        <path d="M22 6 L26 18 L38 22 L26 26 L22 38 L18 26 L6 22 L18 18 Z" fill="${accent}" stroke="${primary}" stroke-width="2"/>
-        <path d="M46 10 L48 15 L53 17 L48 19 L46 24 L44 19 L39 17 L44 15 Z" fill="${primary}"/>
+        <g transform="translate(0 ${sy})">
+          <path d="M22 6 L26 18 L38 22 L26 26 L22 38 L18 26 L6 22 L18 18 Z" fill="${accent}" stroke="${primary}" stroke-width="2"/>
+          <path d="M46 10 L48 15 L53 17 L48 19 L46 24 L44 19 L39 17 L44 15 Z" fill="${primary}"/>
+        </g>
       </svg>`;
     }
     return global.SzopoSanitize.sanitizeSvg(raw);
+  }
+
+  function buildMascotBgOverlaySvg(mascot, setting, primary, accent) {
+    if (!mascot) return '';
+    const inner = buildMascotMiniSvg(mascot, setting === 'christmas', primary, accent);
+    if (!inner) return '';
+    return `<g transform="translate(152, 515) scale(1.45)" opacity="0.92">${inner}</g>`;
   }
 
   function applyThemeCssVars(theme) {
@@ -427,12 +595,14 @@
   global.SzopoThemes = {
     FONT_PRESETS,
     ARCHETYPES,
+    MASCOT_CATALOG,
     darkenHex,
     createDefaultTheme,
     generateFullThemeFromPrompt,
     generateMatchingBorderFromBackground,
     generateMatchingBackgroundFromBorder,
     buildCornerSvg,
+    buildMascotBgOverlaySvg,
     applyThemeCssVars
   };
 })(window);

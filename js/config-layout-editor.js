@@ -108,7 +108,7 @@
     return clampRect(raw || { x: 0, y: 0, w: REF_W, h: REF_H });
   }
 
-  function setRectFor(kind, rect) {
+  function setRectFor(kind, rect, immediate) {
     const clean = clampRect(rect);
     bus.updateState((st) => {
       if (kind === 'border') {
@@ -116,7 +116,7 @@
       } else {
         st.theme.background.rect = clean;
       }
-    }, { immediate: true });
+    }, { immediate: immediate !== false });
   }
 
   function setActiveTool(tool) {
@@ -194,10 +194,17 @@
     } else if (activeTool === 'name') {
       rectBox.style.display = 'none';
       nameHandle.style.display = 'block';
-      const xp = xy.enabled ? xy.xPct : 50;
-      const yp = xy.enabled ? xy.yPct : (bg.namePos === 'top' ? 6 : 92);
-      nameHandle.style.left = Math.max(4, Math.min(96, Number(xp) || 50)).toFixed(2) + '%';
-      nameHandle.style.top = Math.max(4, Math.min(96, Number(yp) || 92)).toFixed(2) + '%';
+      const xp = xy.enabled ? Number(xy.xPct) : 50;
+      const yp = xy.enabled ? Number(xy.yPct) : (bg.namePos === 'top' ? 6 : 92);
+      // Map name position relative to bgRect inside the 1080x1920 preview world!
+      const bgLeftPct = (bgRect.x / REF_W) * 100;
+      const bgTopPct = (bgRect.y / REF_H) * 100;
+      const bgWPct = (bgRect.w / REF_W) * 100;
+      const bgHPct = (bgRect.h / REF_H) * 100;
+      const worldX = bgLeftPct + (Math.max(4, Math.min(96, xp || 50)) / 100) * bgWPct;
+      const worldY = bgTopPct + (Math.max(4, Math.min(96, yp || 92)) / 100) * bgHPct;
+      nameHandle.style.left = worldX.toFixed(2) + '%';
+      nameHandle.style.top = worldY.toFixed(2) + '%';
       namePreview.textContent = (state.streamerName || '@szopozegar').trim() || '@szopozegar';
     }
   }
@@ -256,12 +263,13 @@
     if (activeTool !== 'name') return;
     e.preventDefault();
     const worldBounds = previewWorld.getBoundingClientRect();
+    const bgRect = getRectFor(bus.getState(), 'bg');
     dragOp = {
       type: 'name',
-      frameLeft: worldBounds.left,
-      frameTop: worldBounds.top,
-      frameW: Math.max(1, worldBounds.width),
-      frameH: Math.max(1, worldBounds.height)
+      bgLeft: worldBounds.left + (bgRect.x / REF_W) * worldBounds.width,
+      bgTop: worldBounds.top + (bgRect.y / REF_H) * worldBounds.height,
+      bgW: Math.max(1, (bgRect.w / REF_W) * worldBounds.width),
+      bgH: Math.max(1, (bgRect.h / REF_H) * worldBounds.height)
     };
     nameHandle.setPointerCapture(e.pointerId);
   });
@@ -270,15 +278,15 @@
     if (!dragOp) return;
 
     if (dragOp.type === 'name') {
-      const xp = Math.max(4, Math.min(96, ((e.clientX - dragOp.frameLeft) / dragOp.frameW) * 100));
-      const yp = Math.max(4, Math.min(96, ((e.clientY - dragOp.frameTop) / dragOp.frameH) * 100));
+      const xp = Math.max(4, Math.min(96, ((e.clientX - dragOp.bgLeft) / dragOp.bgW) * 100));
+      const yp = Math.max(4, Math.min(96, ((e.clientY - dragOp.bgTop) / dragOp.bgH) * 100));
       bus.updateState((st) => {
         st.theme.background.namePosXY = {
           enabled: true,
           xPct: Number(xp.toFixed(1)),
           yPct: Number(yp.toFixed(1))
         };
-      }, { immediate: true });
+      }, { immediate: false });
       return;
     }
 
@@ -309,12 +317,16 @@
           r.h = newH;
         }
       }
-      setRectFor(dragOp.kind, r);
+      setRectFor(dragOp.kind, r, false);
     }
   });
 
   window.addEventListener('pointerup', () => {
-    dragOp = null;
+    if (dragOp) {
+      // Flush final drag position immediately to server (eliminates out-of-order POST race!)
+      bus.updateState(() => {}, { immediate: true });
+      dragOp = null;
+    }
   });
 
   bus.onMessage((msg) => {

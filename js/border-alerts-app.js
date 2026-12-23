@@ -36,8 +36,9 @@
     root.style.setProperty('--alert-size', (Number(state.alerts && state.alerts.sizePx) || 175) + 'px');
 
     const style = b.style || 'neon-glow';
+    const isAnimated = b.animated !== false;
     borderLayer.className = `style-${style}`
-      + (b.animated ? ' frame-animated' : '')
+      + (isAnimated ? ' frame-animated' : ' frame-static')
       + (b.enabled !== false ? '' : ' frame-hidden')
       + (ringHidden ? ' ring-hidden' : '');
 
@@ -47,12 +48,27 @@
     const ry = Number(rect.y) || 0;
     const rw = Math.max(120, Number(rect.w) || 1080);
     const rh = Math.max(120, Number(rect.h) || 1920);
-    borderLayer.style.left = ((rx / 1080) * 100).toFixed(3) + '%';
-    borderLayer.style.top = ((ry / 1920) * 100).toFixed(3) + '%';
-    borderLayer.style.width = ((rw / 1080) * 100).toFixed(3) + '%';
-    borderLayer.style.height = ((rh / 1920) * 100).toFixed(3) + '%';
+    const leftPct = ((rx / 1080) * 100).toFixed(3) + '%';
+    const topPct = ((ry / 1920) * 100).toFixed(3) + '%';
+    const widthPct = ((rw / 1080) * 100).toFixed(3) + '%';
+    const heightPct = ((rh / 1920) * 100).toFixed(3) + '%';
+
+    borderLayer.style.left = leftPct;
+    borderLayer.style.top = topPct;
+    borderLayer.style.width = widthPct;
+    borderLayer.style.height = heightPct;
     borderLayer.style.right = 'auto';
     borderLayer.style.bottom = 'auto';
+
+    // Center and scale gift alerts stage proportionally inside the resized frame rect!
+    alertsStage.style.left = leftPct;
+    alertsStage.style.top = topPct;
+    alertsStage.style.width = widthPct;
+    alertsStage.style.height = heightPct;
+    alertsStage.style.right = 'auto';
+    alertsStage.style.bottom = 'auto';
+    const frameScale = Math.max(0.35, Math.min(1.45, Math.min(rw / 1080, rh / 1920)));
+    root.style.setProperty('--alert-frame-scale', frameScale.toFixed(3));
 
     // If alerts were turned off while one is active, clear immediately
     if (state.alerts && state.alerts.enabled === false) {
@@ -71,16 +87,25 @@
       'minimal-glass': 'none'
     }[style] || 'stars');
 
-    // Always sanitize SVG markup before injecting into DOM
-    const cornerSvg = b.enabled !== false
-      ? sanitizeSvg(window.SzopoThemes.buildCornerSvg(motif, c.primary, c.secondary, c.accent))
+    // Always sanitize SVG markup before injecting into DOM.
+    // Top corners and bottom corners use dedicated upright orientation (no upside-down scaleY flip!).
+    const extraMotif = (theme.composition && theme.composition.mascot) || '';
+    const topCornerSvg = b.enabled !== false
+      ? sanitizeSvg(window.SzopoThemes.buildCornerSvg(motif, c.primary, c.secondary, c.accent, 'top', extraMotif))
       : '';
-    ['corner-tl', 'corner-tr', 'corner-bl', 'corner-br'].forEach((id) => {
+    const bottomCornerSvg = b.enabled !== false
+      ? sanitizeSvg(window.SzopoThemes.buildCornerSvg(motif, c.primary, c.secondary, c.accent, 'bottom', extraMotif))
+      : '';
+    ['corner-tl', 'corner-tr'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = cornerSvg;
+      if (el) el.innerHTML = topCornerSvg;
+    });
+    ['corner-bl', 'corner-br'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = bottomCornerSvg;
     });
 
-    renderParticles(motif, b.enabled !== false && b.particles !== false);
+    renderParticles(motif, b.enabled !== false && b.particles !== false, extraMotif);
 
     const badge = document.getElementById('frame-badge');
     const txt = (b.badgeText || '').trim();
@@ -89,7 +114,7 @@
     badge.style.display = (b.enabled !== false && txt) ? 'block' : 'none';
   }
 
-  function renderParticles(motif, enabled) {
+  function renderParticles(motif, enabled, extraMotif) {
     const el = document.getElementById('frame-particles');
     if (!enabled) { el.innerHTML = ''; return; }
     const map = {
@@ -100,7 +125,14 @@
       snowflakes: ['❄', '✧', '•'], diamonds: ['◆', '✦', '◇'], flames: ['✦', '🔥', '•'],
       cyber: ['▪', '✦', '▸'], none: ['✦']
     };
-    const glyphs = map[motif] || map.stars;
+    const extraGlyphs = {
+      raccoon: '🦝', cat: '🐱', dog: '🐶', dragon: '🐉', ghost: '👻',
+      pizza: '🍕', coffee: '☕', cake: '🍰', hearts: '💖', stars: '⭐'
+    };
+    const glyphs = (map[motif] || map.stars).slice();
+    if (extraMotif && extraGlyphs[extraMotif]) {
+      glyphs.splice(1, 0, extraGlyphs[extraMotif]);
+    }
     const spots = [
       { l: '14%', t: '2%' }, { l: '40%', t: '1.5%' }, { l: '70%', t: '1.5%' }, { l: '88%', t: '2%' },
       { l: '1.5%', t: '28%' }, { l: '96.5%', t: '32%' }, { l: '1.5%', t: '66%' }, { l: '96.5%', t: '70%' },

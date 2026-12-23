@@ -269,9 +269,11 @@
         const data = await resp.json();
         if (data && data.v2State && typeof data.serverVersion === 'number' && data.serverVersion > lastServerVersion) {
           lastServerVersion = data.serverVersion;
-          state = deepMergeState(data.v2State);
-          saveToLocalStorage(state);
-          emit({ type: 'state_update', state, local: false });
+          if ((Number(data.v2State.updatedAtMs) || 0) >= (Number(state.updatedAtMs) || 0)) {
+            state = deepMergeState(data.v2State);
+            saveToLocalStorage(state);
+            emit({ type: 'state_update', state, local: false });
+          }
         }
         if (data && Array.isArray(data.events)) {
           for (const ev of data.events) {

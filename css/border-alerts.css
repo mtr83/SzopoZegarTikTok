@@ -66,6 +66,17 @@ body.border-alerts-page {
   animation: borderFlow 6s ease-in-out infinite;
 }
 
+#border-layer.frame-static #frame-ring,
+#border-layer.frame-static .frame-particle,
+#border-layer.frame-static .frame-corner {
+  animation: none !important;
+  transition: none !important;
+}
+
+#border-layer.frame-static .frame-particle {
+  opacity: 0.78;
+}
+
 @keyframes borderFlow {
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }
@@ -116,8 +127,8 @@ body.border-alerts-page {
 
 .frame-corner.tl { top: -6px; left: -6px; }
 .frame-corner.tr { top: -6px; right: -6px; transform: scaleX(-1); }
-.frame-corner.bl { bottom: -6px; left: -6px; transform: scaleY(-1); }
-.frame-corner.br { bottom: -6px; right: -6px; transform: scale(-1, -1); }
+.frame-corner.bl { bottom: -6px; left: -6px; }
+.frame-corner.br { bottom: -6px; right: -6px; transform: scaleX(-1); }
 
 #frame-particles {
   position: absolute;
@@ -181,6 +192,8 @@ body.border-alerts-page {
   align-items: center;
   gap: 8px;
   background: transparent;
+  transform: scale(var(--alert-frame-scale, 1));
+  transform-origin: center center;
 }
 
 .alert-aura {

@@ -287,29 +287,56 @@
     });
   }
 
-  async function fetchRadioBrowserLive(prompt, norm) {
+  let radioShuffleRound = 0;
+
+  function detectRadioGenres(norm) {
+    const map = [
+      ['pop', /pop|hity|hit|przeboj|top40|mainstream|party|radio/],
+      ['rock', /rock|metal|gitar|punk|alternat/],
+      ['jazz', /jazz|swing|kawiarn|blues|lounge/],
+      ['lofi', /lofi|lo-fi|chillhop|beats|study/],
+      ['dance', /dance|club|klub|house|edm|disco|techno|elektr|energia/],
+      ['classical', /klasyk|klasyczn|classic|pian|symfon|tradycyjn/],
+      ['chill', /chill|ambient|relax|spokoj|nocn|downtempo/],
+      ['synthwave', /synth|retro|cyber|80s|vapor/],
+      ['indie', /indie|acoustic|folk/]
+    ];
+    const found = [];
+    for (const [g, re] of map) {
+      if (re.test(norm)) found.push(g);
+    }
+    return found;
+  }
+
+  async function fetchRadioBrowserLive(prompt, norm, offset) {
+    const festive = isFestiveQuery(norm);
+    const wantsCarolsOnly = /koled/.test(norm) && !/pop|rock|dance|hity|jazz|lofi|party/.test(norm);
+    const genres = detectRadioGenres(norm);
     const endpoints = [];
-    if (isFestiveQuery(norm)) {
-      endpoints.push('https://de1.api.radio-browser.info/json/stations/search?name=kol%C4%99dy&hidebroken=true&order=votes&reverse=true&limit=6');
-      endpoints.push('https://de1.api.radio-browser.info/json/stations/search?tag=christmas&countrycode=PL&hidebroken=true&order=votes&reverse=true&limit=6');
-      endpoints.push('https://de1.api.radio-browser.info/json/stations/search?tag=christmas&hidebroken=true&order=votes&reverse=true&limit=6');
-    } else if (norm) {
-      const tagMap = [
-        [/lofi|lo-fi|chillhop/, 'lofi'],
-        [/synth|retro|cyber|80s/, 'synthwave'],
-        [/jazz|swing|kawiarn/, 'jazz'],
-        [/pian|klasyk|classic/, 'classical'],
-        [/elektr|house|edm|techno|dance/, 'electronic'],
-        [/rock|metal|gitar/, 'rock'],
-        [/pop|hity|przeboj/, 'pop'],
-        [/ambient|relax|spokoj|nocn/, 'ambient']
-      ];
-      let tag = '';
-      for (const [re, t] of tagMap) { if (re.test(norm)) { tag = t; break; } }
-      if (tag) {
-        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tag=${encodeURIComponent(tag)}&hidebroken=true&order=votes&reverse=true&limit=6`);
+    const off = Math.max(0, (Number(offset) || 0) * 6);
+
+    if (festive) {
+      if (genres.length > 0) {
+        // Multi-genre festive query (e.g. "święta pop" -> tagList=christmas,pop!)
+        const g = genres[0];
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tagList=christmas,${encodeURIComponent(g)}&hidebroken=true&order=clicktrend&reverse=true&offset=${off}&limit=14`);
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?name=christmas%20${encodeURIComponent(g)}&hidebroken=true&order=votes&reverse=true&offset=${off}&limit=10`);
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tag=christmas&hidebroken=true&order=clickcount&reverse=true&offset=${off}&limit=18`);
+      } else if (wantsCarolsOnly) {
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?name=kol%C4%99dy&hidebroken=true&order=votes&reverse=true&offset=${off}&limit=10`);
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tag=christmas&countrycode=PL&hidebroken=true&order=votes&reverse=true&offset=${off}&limit=10`);
+      } else {
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tag=christmas&hidebroken=true&order=clicktrend&reverse=true&offset=${off}&limit=18`);
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tag=christmas&countrycode=PL&hidebroken=true&order=votes&reverse=true&offset=${off}&limit=8`);
       }
-      endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(prompt)}&hidebroken=true&order=votes&reverse=true&limit=5`);
+    } else if (norm) {
+      if (genres.length >= 2) {
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tagList=${encodeURIComponent(genres[0])},${encodeURIComponent(genres[1])}&hidebroken=true&order=clicktrend&reverse=true&offset=${off}&limit=12`);
+      }
+      if (genres.length >= 1) {
+        endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?tag=${encodeURIComponent(genres[0])}&hidebroken=true&order=clicktrend&reverse=true&offset=${off}&limit=14`);
+      }
+      endpoints.push(`https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(prompt)}&hidebroken=true&order=votes&reverse=true&offset=${off}&limit=10`);
     }
 
     const out = [];
@@ -317,7 +344,7 @@
     for (const url of endpoints) {
       try {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const tid = setTimeout(() => ctrl.abort(), 3800);
         const resp = await fetch(url, { signal: ctrl.signal });
         clearTimeout(tid);
         if (!resp.ok) continue;
@@ -326,31 +353,51 @@
         for (const item of arr) {
           const streamUrl = String(item.url_resolved || item.url || '').trim();
           if (!streamUrl.startsWith('https://') || seen.has(streamUrl)) continue;
-          if (item.lastcheckok === 0) continue;
+          if (item.lastcheckok !== 1) continue;
+          if (/somafm\.com\/(christmas|xmas|jolly)/i.test(streamUrl)) continue;
+          const codec = String(item.codec || '').toUpperCase();
+          if (codec && !/MP3|AAC|OGG/.test(codec)) continue;
           seen.add(streamUrl);
+          const tagsStr = String(item.tags || '');
+          const hay = normalizePolish((item.name || '') + ' ' + tagsStr);
+          let score = 20;
+          genres.forEach((g) => { if (hay.includes(g) || (g === 'pop' && /hit|top|pop|party|radio/.test(hay))) score += 35; });
+          if (festive && /christmas|xmas|swiat|koled|holiday/.test(hay)) score += 25;
+          // If user asked for festive + pop/dance/rock, demote classical carols so pop streams rank first!
+          if (festive && genres.length > 0 && !genres.includes('classical') && /koled|carol|classic|church|choir/.test(hay)) {
+            score -= 25;
+          }
+          if (wantsCarolsOnly && /koled|kolęd|carol|polsk/.test(hay)) score += 35;
+          // Small random jitter so repeated clicks / "Inne" return varied stations
+          score += Math.random() * 8;
           const isPl = String(item.countrycode || '').toUpperCase() === 'PL';
           out.push({
             id: 'rb_' + (item.stationuuid || Math.random().toString(36).slice(2, 8)),
             name: String(item.name || 'Stacja radiowa').trim(),
             url: streamUrl,
-            tags: String(item.tags || '').split(',').map((t) => t.trim()).filter(Boolean),
+            tags: tagsStr.split(',').map((t) => t.trim()).filter(Boolean),
             bitrate: Number(item.bitrate) || 128,
             royaltyFree: false,
-            licenseLabel: isPl ? '🇵🇱 Radio Browser (Polska)' : '🌐 Radio Browser Live',
-            descPl: item.tags || 'Stacja internetowa na żywo'
+            licenseLabel: isPl ? '🇵🇱 Radio Browser (Polska)' : `🌐 Radio Browser (${genres[0] || (festive ? 'Świąteczne' : 'Live')})`,
+            descPl: tagsStr || 'Stacja internetowa na żywo',
+            sc: score
           });
         }
       } catch (_) {}
     }
-    return out;
+    return out.sort((a, b) => (b.sc || 0) - (a.sc || 0));
   }
 
-  async function runRadioAiSearch(rawPrompt, autoPlay) {
+  async function runRadioAiSearch(rawPrompt, autoPlay, isShuffle) {
     const prompt = String(rawPrompt || '').trim();
     const norm = normalizePolish(prompt);
     const rfOnly = bus.getState().radio.royaltyFreeOnly !== false;
     const statusEl = document.getElementById('lbl-radio-search-status');
     const festive = isFestiveQuery(norm);
+    const genres = detectRadioGenres(norm);
+
+    if (isShuffle) radioShuffleRound = (radioShuffleRound + 1) % 5;
+    else radioShuffleRound = 0;
 
     const words = norm.split(/\s+/).filter((w) => w.length >= 3);
     const stems = words.map((w) => w.slice(0, Math.min(w.length, 5)));
@@ -364,42 +411,44 @@
           if (hay.includes(w)) sc += 30;
           else if (stems[idx].length >= 4 && hay.includes(stems[idx])) sc += 20;
         });
-        if (festive && (hay.includes('christmas') || hay.includes('koled') || hay.includes('xmas'))) sc += 40;
-        return Object.assign({}, s, { sc });
+        return Object.assign({}, s, { sc: sc > 0 ? sc + Math.random() * 5 : 0 });
       })
       .filter((s) => !prompt || s.sc > 0)
       .sort((a, b) => b.sc - a.sc);
 
-    // Show curated matches immediately while querying live Radio Browser directory
-    const initialList = curatedScored.length ? curatedScored.slice(0, 6) : CURATED_STATIONS.slice(0, 5);
-    renderRadioStationsList(initialList);
     if (statusEl) {
       statusEl.textContent = prompt
-        ? (festive ? '🎄 Szukam stacji z kolędami i muzyką świąteczną…' : `Szukam stacji dla „${prompt}”…`)
+        ? `Szukam działających stacji dla „${prompt}”${genres.length ? ' (gatunek: ' + genres.join(', ') + ')' : ''}…`
         : 'Polecane stacje stream-safe:';
     }
 
-    let merged = initialList.slice();
+    let merged = curatedScored.slice(0, 6);
     if (prompt) {
-      const liveStations = await fetchRadioBrowserLive(prompt, norm);
-      const seenUrls = new Set(merged.map((s) => s.url));
-      const extras = liveStations.filter((s) => !seenUrls.has(s.url));
-      // For Polish carols ("kolędy"), prioritize live Polish carols + curated SomaFM festive streams!
-      if (festive && /koled|polsk|wigil/.test(norm) && extras.length) {
-        const plCarols = extras.filter((s) => /koled|kolęd|polsk|rmf|zet|open/i.test(s.name) || s.licenseLabel.includes('Polska'));
-        const rest = extras.filter((s) => !plCarols.includes(s));
-        merged = plCarols.slice(0, 4).concat(curatedScored.slice(0, 3), rest.slice(0, 2)).slice(0, 8);
-      } else if (curatedScored.length) {
-        merged = curatedScored.slice(0, 4).concat(extras.slice(0, 4)).slice(0, 8);
-      } else if (extras.length) {
-        merged = extras.slice(0, 8);
+      const liveStations = await fetchRadioBrowserLive(prompt, norm, radioShuffleRound);
+      const seenUrls = new Set();
+      const combined = [];
+      const addUnique = (arr) => {
+        for (const s of arr) {
+          if (!s || !s.url || seenUrls.has(s.url)) continue;
+          seenUrls.add(s.url);
+          combined.push(s);
+        }
+      };
+      // Prioritize live Radio Browser matches for festive & specific genre queries!
+      if (festive || genres.includes('pop') || genres.includes('rock') || liveStations.length > 0) {
+        addUnique(liveStations.slice(0, 6));
+        addUnique(curatedScored.slice(0, 3));
+      } else {
+        addUnique(curatedScored.slice(0, 4));
+        addUnique(liveStations.slice(0, 4));
       }
+      merged = combined.length ? combined.slice(0, 8) : CURATED_STATIONS.slice(0, 6);
       renderRadioStationsList(merged);
       if (statusEl) {
-        statusEl.textContent = merged.length
-          ? `Znaleziono ${merged.length} stacji${festive ? ' (w tym kolędy i świąteczne 🎄)' : ''}. Kliknij ▶ aby przełączyć.`
-          : 'Brak wyników — pokazano stacje polecane.';
+        statusEl.textContent = `Znaleziono ${merged.length} działających stacji${radioShuffleRound > 0 ? ' (zestaw #' + (radioShuffleRound + 1) + ')' : ''}. Kliknij ▶ aby włączyć lub 🔄 Inne.`;
       }
+    } else {
+      renderRadioStationsList(merged.length ? merged : CURATED_STATIONS.slice(0, 6));
     }
 
     if (autoPlay && merged[0]) {
@@ -413,19 +462,23 @@
   }
 
   document.getElementById('btn-radio-ai').addEventListener('click', () => {
-    runRadioAiSearch(document.getElementById('inp-radio-prompt').value, true);
+    runRadioAiSearch(document.getElementById('inp-radio-prompt').value, true, false);
+  });
+  document.getElementById('btn-radio-shuffle').addEventListener('click', () => {
+    const q = document.getElementById('inp-radio-prompt').value.trim() || 'pop chill';
+    runRadioAiSearch(q, false, true);
   });
   document.getElementById('inp-radio-prompt').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      runRadioAiSearch(e.target.value, true);
+      runRadioAiSearch(e.target.value, true, false);
     }
   });
   document.querySelectorAll('.radio-mood-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       const q = chip.dataset.radioQ || '';
       document.getElementById('inp-radio-prompt').value = q;
-      runRadioAiSearch(q, true);
+      runRadioAiSearch(q, true, false);
     });
   });
 
@@ -543,6 +596,12 @@
   });
 
   // Border settings
+  document.getElementById('btn-border-static').addEventListener('click', () => {
+    bus.updateState((st) => { st.theme.border.animated = false; }, { immediate: true });
+  });
+  document.getElementById('btn-border-dynamic').addEventListener('click', () => {
+    bus.updateState((st) => { st.theme.border.animated = true; }, { immediate: true });
+  });
   document.getElementById('chk-border-on').addEventListener('change', (e) => {
     bus.updateState((st) => { st.theme.border.enabled = e.target.checked; }, { immediate: true });
   });
@@ -680,6 +739,9 @@
       ? 'custom'
       : ((th.background && th.background.namePos) || 'bottom');
 
+    const isBorderAnim = !(th.border && th.border.animated === false);
+    document.getElementById('btn-border-static').classList.toggle('active', !isBorderAnim);
+    document.getElementById('btn-border-dynamic').classList.toggle('active', isBorderAnim);
     document.getElementById('chk-border-on').checked = !(th.border && th.border.enabled === false);
     document.getElementById('chk-border-ring').checked = !(th.border && th.border.ringVisible === false);
     document.getElementById('chk-border-particles').checked = !(th.border && th.border.particles === false);

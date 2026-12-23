@@ -347,16 +347,17 @@
           <div class="field">
             <label for="inp-radio-prompt">Wpisz gatunek, nastrój lub okazję (np. kolędy, świąteczna, lofi):</label>
             <div class="row">
-              <input id="inp-radio-prompt" type="text" placeholder="np. kolędy, muzyka świąteczna, spokojny lofi, synthwave...">
-              <button id="btn-radio-ai" type="button" class="btn btn-primary btn-sm" style="flex:0.55;">&#10024; Szukaj</button>
+              <input id="inp-radio-prompt" type="text" placeholder="np. święta pop, kolędy, spokojny lofi, rock, synthwave...">
+              <button id="btn-radio-ai" type="button" class="btn btn-primary btn-sm" style="flex:0.45;">&#10024; Szukaj</button>
+              <button id="btn-radio-shuffle" type="button" class="btn btn-sm" style="flex:0.35;" title="Pokaż inne pasujące stacje">&#128260; Inne</button>
             </div>
           </div>
           <div class="row-wrap" style="margin-bottom:8px;">
-            <button type="button" class="chip radio-mood-chip" data-radio-q="kolędy świąteczna boże narodzenie">&#127876; Kolędy / Święta</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="święta pop hity">&#127876; Święta Pop</button>
+            <button type="button" class="chip radio-mood-chip" data-radio-q="kolędy tradycyjne polskie">&#127926; Kolędy PL</button>
             <button type="button" class="chip radio-mood-chip" data-radio-q="spokojny lofi chill">&#9749; Lo-Fi</button>
             <button type="button" class="chip radio-mood-chip" data-radio-q="synthwave gaming cyberpunk">&#127918; Synthwave</button>
             <button type="button" class="chip radio-mood-chip" data-radio-q="jazz kawiarnia lounge">&#127927; Jazz</button>
-            <button type="button" class="chip radio-mood-chip" data-radio-q="pianino klasyka spokojny">&#127929; Pianino</button>
             <button type="button" class="chip radio-mood-chip" data-radio-q="elektronika energia house">&#9889; Elektronika</button>
           </div>
           <label class="check-row" style="margin-bottom:6px;">
@@ -428,6 +429,7 @@
             <input id="inp-theme-prompt" type="text" placeholder="np. cyberpunk neonowy fiolet i turkus, przytulny las, złoty VIP...">
           </div>
           <div class="row-wrap" style="margin-bottom:8px;">
+            <button type="button" class="chip theme-chip" data-prompt="święta z szopem choinka bombki">&#127876; Święta z szopem</button>
             <button type="button" class="chip theme-chip" data-prompt="świąteczna ramka boże narodzenie choinka bombki">&#127876; Świąteczny</button>
             <button type="button" class="chip theme-chip" data-prompt="halloween dynie nietoperze straszna noc">&#127875; Halloween</button>
             <button type="button" class="chip theme-chip" data-prompt="sakura kwiat wiśni różowe płatki japonia">&#127800; Sakura</button>
@@ -542,6 +544,13 @@
 
         <div class="card">
           <h3 class="card-title">Ustawienia Obwódki (layer-border-alerts.html)</h3>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Tryb animacji ramki</label>
+            <div class="mode-toggle">
+              <button id="btn-border-static" type="button" class="mode-btn">Statyczna (wstrzymana)</button>
+              <button id="btn-border-dynamic" type="button" class="mode-btn active">Dynamiczna (animowana)</button>
+            </div>
+          </div>
           <label class="check-row" style="margin-top:0; margin-bottom:4px;">
             <input id="chk-border-on" type="checkbox" checked>
             <span>Pokaż warstwę obwódki (całość)</span>

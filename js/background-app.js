@@ -15,8 +15,13 @@
   const nameWrap = document.getElementById('streamer-name-wrap');
   const nameText = document.getElementById('streamer-name-text');
 
-  function buildPatternSvg(pattern, primary, secondary, accent) {
+  function buildPatternSvg(pattern, primary, secondary, accent, composition) {
     let raw = '';
+    const mascot = composition && composition.mascot;
+    const setting = (composition && composition.setting) || (pattern === 'christmas-scene' ? 'christmas' : '');
+    const mascotLayer = (mascot && window.SzopoThemes && window.SzopoThemes.buildMascotBgOverlaySvg)
+      ? window.SzopoThemes.buildMascotBgOverlaySvg(mascot, setting, primary, accent)
+      : '';
     if (pattern === 'christmas-scene') {
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">
         <!-- Festive hanging garland & baubles at top -->
@@ -40,6 +45,7 @@
         <polygon points="220,700 285,565 350,700" fill="#1b6b3c" opacity="0.8"/>
         <polygon points="295,700 355,530 415,700" fill="#134e2c" opacity="0.9"/>
         <path d="M0 665 Q100 640 200 662 T400 658 L400 700 L0 700 Z" fill="#ffffff" opacity="0.22"/>
+        ${mascotLayer}
       </svg>`;
     } else if (pattern === 'halloween-night') {
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">
@@ -103,7 +109,11 @@
       raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">
         <circle cx="70" cy="140" r="36" fill="${primary}" opacity="0.22"/>
         <circle cx="330" cy="520" r="48" fill="${accent}" opacity="0.16"/>
+        ${mascotLayer}
       </svg>`;
+    }
+    if (mascotLayer && !raw.includes('translate(152, 515)')) {
+      raw = raw.replace('</svg>', mascotLayer + '</svg>');
     }
     return sanitizeSvg(raw);
   }
@@ -131,9 +141,9 @@
 
     const c = theme.colors || {};
     const pat = bg.pattern || 'soft-orbs';
-    patternWrap.innerHTML = buildPatternSvg(pat, c.primary, c.secondary, c.accent);
-    const isScenic = pat === 'christmas-scene' || pat === 'halloween-night' || pat === 'sakura-petals';
-    patternWrap.style.opacity = isScenic ? '0.68' : '0.28';
+    patternWrap.innerHTML = buildPatternSvg(pat, c.primary, c.secondary, c.accent, theme.composition);
+    const isScenic = pat === 'christmas-scene' || pat === 'halloween-night' || pat === 'sakura-petals' || !!(theme.composition && theme.composition.mascot);
+    patternWrap.style.opacity = isScenic ? '0.72' : '0.28';
 
     // Apply free-scalable background rect (1080x1920 logical reference -> viewport %)
     if (bgSurface) {
